@@ -1,4 +1,4 @@
-import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
+import { AuthApiError, AuthRetryableFetchError, type AuthError } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@/shared/api";
 import type { EmailLink } from "../model/email-link";
@@ -38,7 +38,7 @@ describe("verifyEmailLink", () => {
     expect(await verifyEmailLink(clientReturning(error), LINK)).toEqual({ ok: false, reason: "expired" });
   });
 
-  it.each([
+  it.each<[string, AuthError]>([
     ["the per-IP limiter", new AuthApiError("Request rate limit reached", 429, "over_request_rate_limit")],
     ["a GoTrue 5xx", new AuthRetryableFetchError("Bad Gateway", 502)],
     ["an unreachable GoTrue", new AuthRetryableFetchError("fetch failed", 0)],

@@ -8,7 +8,7 @@ describe("withSupabase", () => {
   });
 
   it("runs the loader with the client and wraps the result on success", async () => {
-    const client = {} as SupabaseClient;
+    const client = {} as unknown as SupabaseClient;
     const result = await withSupabase(client, (c) => Promise.resolve(c === client ? "loaded" : "wrong-client"));
     expect(result).toEqual({ ok: true, value: "loaded" });
   });

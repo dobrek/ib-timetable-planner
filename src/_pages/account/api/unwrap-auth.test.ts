@@ -1,4 +1,4 @@
-import { AuthApiError, AuthSessionMissingError, AuthWeakPasswordError } from "@supabase/supabase-js";
+import { AuthApiError, AuthSessionMissingError, AuthWeakPasswordError, type AuthError } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "@/shared/lib/errors";
 import {
@@ -15,7 +15,7 @@ describe("unwrapAuth", () => {
     expect(unwrapAuth({ data: { user: "u1" }, error: null })).toEqual({ user: "u1" });
   });
 
-  it.each([
+  it.each<[string, AuthError, string, string]>([
     [
       "a password under the floor",
       new AuthWeakPasswordError("Password should be at least 15 characters.", 422, ["length"]),

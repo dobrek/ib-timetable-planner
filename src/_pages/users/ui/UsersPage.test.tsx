@@ -192,7 +192,7 @@ describe("UsersPage account provisioning", () => {
     vi.mocked(createAccount).mockResolvedValue({
       data: undefined,
       error: { code: "CONFLICT", message: "An account with this email already exists." },
-    } as Awaited<ReturnType<typeof createAccount>>);
+    } as unknown as Awaited<ReturnType<typeof createAccount>>);
     renderPage();
 
     submitCreateForm("dee@example.test");
@@ -247,7 +247,7 @@ describe("UsersPage account provisioning", () => {
     vi.mocked(reissueTemporaryPassword).mockResolvedValue({
       data: undefined,
       error: { code: "CONFLICT", message: "That person has already chosen their own password." },
-    } as Awaited<ReturnType<typeof reissueTemporaryPassword>>);
+    } as unknown as Awaited<ReturnType<typeof reissueTemporaryPassword>>);
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Re-issue password for dee@example.test" }));
@@ -264,7 +264,7 @@ describe("UsersPage account provisioning", () => {
     vi.mocked(reissueTemporaryPassword).mockResolvedValue({
       data: undefined,
       error: { code: "NOT_FOUND", message: "That account no longer exists." },
-    } as Awaited<ReturnType<typeof reissueTemporaryPassword>>);
+    } as unknown as Awaited<ReturnType<typeof reissueTemporaryPassword>>);
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Re-issue password for dee@example.test" }));
@@ -334,7 +334,7 @@ describe("UsersPage invitations", () => {
     vi.mocked(inviteUser).mockResolvedValue({
       data: undefined,
       error: { code: "CONFLICT", message: "An account with this email already exists." },
-    } as Awaited<ReturnType<typeof inviteUser>>);
+    } as unknown as Awaited<ReturnType<typeof inviteUser>>);
     renderPage();
 
     submitInviteForm("bea@example.test");
@@ -351,7 +351,7 @@ describe("UsersPage invitations", () => {
         code: "TOO_MANY_REQUESTS",
         message: "An invitation was sent less than a minute ago. Wait a minute, then re-send.",
       },
-    } as Awaited<ReturnType<typeof inviteUser>>);
+    } as unknown as Awaited<ReturnType<typeof inviteUser>>);
     renderPage();
 
     submitInviteForm("eve@example.test");

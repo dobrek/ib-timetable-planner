@@ -24,8 +24,6 @@ overrides:
   "smol-toml@>=1.0.0 <1.9.0": ^1.9.0
   "http-cache-semantics@>=4.0.0 <4.3.0": ^4.3.0
   "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
-minimumReleaseAgeExclude:
-  - fast-uri@3.1.7
 audit:
   ignore:
     # braces <=3.0.3: stack exhaustion on deeply nested brace patterns. No patched release exists

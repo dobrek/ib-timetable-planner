@@ -441,12 +441,12 @@ Merge, then prove what only `main` can show: `deploy` on the mise toolchain behi
 
 #### Automated
 
-- [ ] 3.1 Post-merge `main` run `success`, with `deploy` and `zizmor` both `success`
+- [x] 3.1 Post-merge `main` run `success`, with `deploy` and `zizmor` both `success` — 5305d69c
 
 #### Manual
 
-- [x] 3.2 No production solve was running before the merge
-- [ ] 3.3 `deploy` installed Node and pnpm through mise with the cache disabled, and the Worker version carries the merge SHA
-- [ ] 3.4 CodeQL `actions` analysis on the merge commit: no error, no new alert
-- [ ] 3.5 Dependabot run after merge: no config error for either entry
-- [x] 3.6 Follow-ups recorded in `change.md`
+- [x] 3.2 No production solve was running before the merge — 5305d69c
+- [x] 3.3 `deploy` installed Node and pnpm through mise with the cache disabled, and the Worker version carries the merge SHA — 5305d69c
+- [x] 3.4 CodeQL `actions` analysis on the merge commit: no error, no new alert — 5305d69c
+- [x] 3.5 Dependabot run after merge: no config error for either entry — 5305d69c
+- [x] 3.6 Follow-ups recorded in `change.md` — 5305d69c

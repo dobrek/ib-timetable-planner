@@ -1,7 +1,7 @@
 ---
 change_id: zizmor
 title: zizmor gate on a mise-managed CI toolchain
-status: implementing
+status: implemented
 created: 2026-12-05
 updated: 2026-12-06
 archived_at: null
@@ -25,6 +25,14 @@ Add static analysis for GitHub Actions with zizmor (https://zizmor.sh/). While p
 - Run 47675296064 (`5d24ac7f`), all five green: `verify` 234 s, `integration` 151 s, `solver` 198 s, `e2e` 493 s, `zizmor` 16 s. The `zizmor` step ran `check.sh --online` and is the only step whose env carries `GH_TOKEN`.
 - Deliberate break `c95079e5` (the `zizmor` job's checkout comment `# v7.0.1` → `# v7.0.0`): offline exit 0 and accepted by the hook without a skip; online exit 13. Run 47676349846: `zizmor` failed with exit 13 and a `ref-version-mismatch` warning annotation at `.github/workflows/ci.yml:399` (the other jobs were cancelled by the revert's push).
 - Revert `a8558920`, run 47676518934, all five green: `verify` 228 s, `integration` 182 s, `solver` 172 s, `e2e` 501 s, `zizmor` 10 s.
+
+### Phase 3 evidence (merge `5305d69c`, 2026-12-06)
+
+- PR #202 squash-merged as `feat(ci): zizmor gate on a mise-managed CI toolchain (#202)` after a green run on its head (47679850228), with no production solve running (confirmed by the user).
+- Post-merge `main` run 47680741112, `success`: `verify` 185 s, `integration` 184 s, `solver` 191 s, `e2e` 452 s, `zizmor` 14 s, `deploy` 82 s.
+- `deploy`: `mise install --locked node pnpm` with `cache: false` (no mise cache restored or saved, pnpm-store cache skipped). Migrations up to date, `admin-users` deployed, and wrangler-action ran mise's pnpm 12.9.1. `wrangler deployments list` shows version `f33296c1-7727-4d3d-b7c2-b7b4d6f99b2d` at 100%, message `5305d69c045b89c4e89834eaad368b2760c72fce`.
+- CodeQL on `5305d69c`: the `actions`, `python` and `javascript-typescript` analyses completed with 0 results and no error; 0 open alerts.
+- Dependabot ran on the config change: both entries succeeded (runs 47680745225 `github_actions`, 47680745362 `deno`), each logging the 7-day cooldown in force. The `github_actions` job checked `jdx/mise-action` 5.5.0 and `actions/cache` 6.1.0 alongside the older pins: no update needed.
 
 ## Follow-ups
 

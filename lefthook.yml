@@ -17,6 +17,15 @@ pre-commit:
       glob: "*.{json,css,md}"
       stage_fixed: true
 
+    # zizmor (pedantic, offline) over `.github/**` whenever a workflow, composite action or
+    # `dependabot.yml` is staged; the same script CI's `zizmor` job runs online. It needs mise
+    # (`mise install` once in the repo). The glob's `{*,**/*}` is deliberate: lefthook's default
+    # matcher reads `**` as one or more directories, never zero, so `.github/**/*.yml` alone would
+    # skip `.github/dependabot.yml`. It checks the working tree, not only the staged files.
+    - name: zizmor
+      run: sh scripts/actions/check.sh
+      glob: ".github/{*,**/*}.{yml,yaml}"
+
 # astro check is a full-program type-check (no staged-file scoping), so it runs on
 # pre-push — a local type signal before CI — rather than slowing every commit.
 pre-push:

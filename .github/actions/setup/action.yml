@@ -1,23 +1,49 @@
-name: "Setup (pnpm + node + install)"
-description: "Install pnpm, set up Node from .node-version with the pnpm cache, then install deps with a frozen lockfile."
+name: "Setup (mise toolchain + pnpm install)"
+description: "Install the locked toolchain through ./.github/actions/mise, restore the pnpm store, then install deps with a frozen lockfile."
 
-# checkout is intentionally NOT here — a local `uses: ./.github/actions/...` needs the
-# repo already checked out, so each calling job keeps `actions/checkout` as its first step.
+# checkout is intentionally NOT here — a local `uses: ./.github/actions/...` needs the repo already
+# checked out, and the steps below read `mise.toml`, `mise.lock`, `.node-version`, `package.json` and
+# `pnpm-lock.yaml` from the workspace. So each calling job keeps `actions/checkout` as its first step.
 #
-# Remote actions are SHA-pinned with an exact `# vX.Y.Z` — see the pinning rule in `ci.yml`.
+# Node and pnpm come from `mise.lock` (read from `.node-version` and `packageManager`), like every
+# other tool. mise-action caches installed TOOLS only, so pnpm's store is cached here, keyed on the
+# lockfile and restored by OS prefix, so a lockfile change still starts warm. `deploy` passes
+# `cache: "false"`: it installs cold, following mise-action's guidance for publishing jobs.
+#
+# Inputs reach `run:` scripts only through `env:`, never `${{ }}` (see the env-isolation note in
+# `../supabase-stack/action.yml`); passing one to a nested action's `with:` is fine. Remote actions
+# are SHA-pinned with an exact `# vX.Y.Z` — see the pinning rule in `ci.yml`.
+inputs:
+  tools:
+    description: "Tools to install, as `mise install` arguments (such as `node pnpm`). Empty installs every tool mise.lock pins."
+    required: false
+    default: ""
+  cache:
+    description: "Whether to restore and save the tool cache and the pnpm store. `deploy` passes false."
+    required: false
+    default: "true"
 runs:
   using: "composite"
   steps:
-    - name: Install pnpm
-      # v6.1.0 is the first release that supports pnpm 12, so this pin must not fall below it.
-      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-    # pnpm must be set up before setup-node so `cache: "pnpm"` can locate the store.
-    - name: Node setup
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    - uses: ./.github/actions/mise # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
       with:
-        node-version-file: .node-version
-        cache: "pnpm"
+        tools: ${{ inputs.tools }}
+        cache: ${{ inputs.cache }}
+
+    - name: Locate the pnpm store
+      id: pnpm-store
+      if: inputs.cache == 'true'
+      shell: bash
+      run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the pnpm store
+      if: inputs.cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: |
+          pnpm-store-${{ runner.os }}-
 
     - name: Install dependencies
       shell: bash

@@ -15,10 +15,12 @@ concurrency:
 
 # The GITHUB_TOKEN scope, written down rather than inherited from the repo's Actions default
 # (read-only today, but that is a setting, and settings change without a commit). Every action at
-# its pinned version needs at most `contents: read` — checkout, and setup-node's Node-manifest
-# fetch — and nothing this workflow runs reads the token itself: `deploy` authenticates with its
-# Cloudflare and Supabase secrets only. Caching and artifact uploads go through the runtime token,
-# which `permissions:` does not govern.
+# its pinned version needs at most `contents: read`: checkout, and mise-action, which receives
+# `github.token` in every job for its release downloads and does not persist it to later steps.
+# Exactly one `run:` step reads the token: the `zizmor` job's check, as a step-scoped `GH_TOKEN`
+# for its online audits, which only read public repository metadata. `deploy` authenticates with
+# its Cloudflare and Supabase secrets only. Caching and artifact uploads go through the runtime
+# token, which `permissions:` does not govern.
 #
 # Workflow-level on purpose, so a future job inherits read-only instead of the default. A job that
 # ever needs a write scope (say, `deployments: write` for wrangler-action's GitHub Deployments) gets
@@ -32,14 +34,21 @@ concurrency:
 permissions:
   contents: read
 
-# Every remote `uses:` — here and in both composite actions under `.github/actions/` — is pinned to
+# Every remote `uses:` — here and in every composite action under `.github/actions/` — is pinned to
 # a full 40-character commit SHA, followed by the exact release it is as `# vX.Y.Z`. A tag can be
 # moved, or a compromised one re-pointed, without a commit in this repo; a SHA cannot. Dependabot
 # (`.github/dependabot.yml`) moves the SHA and the comment together, and it rewrites the comment
 # only when it is an exact version a tag on the old SHA carries — so never `# v6`, which goes stale
 # the moment the floating tag moves. Never hand-edit a ref back to a tag: the repository's
 # `sha_pinning_required` policy rejects one at "Set up job". Local `./.github/actions/*` refs are
-# this repo's own code and stay as they are.
+# this repo's own code and stay as they are for now. zizmor recommends GitHub's `$/` self-repository
+# syntax instead, but CodeQL's `actions` analysis does not resolve `$/` targets until
+# github/codeql#22802 ships (the fix for #22755), so switching would hide the composites from it.
+# Each local ref therefore carries an inline `# zizmor: ignore[self-repository]` saying so.
+#
+# Action refs are pinned by SHA; tool versions are pinned by `mise.lock`. Every job installs its
+# tools (Node, pnpm, uv, shellcheck, Deno, zizmor) in locked mode through `.github/actions/mise`, so
+# no tool version is written in this workflow at all — see the header of `mise.toml`.
 
 jobs:
   verify:
@@ -49,70 +58,34 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
 
       # `scripts/solver/*.sh` is in every other gate's blind spot — ESLint ignores `scripts/`,
       # prettier has no shell parser, steiger covers `src`, vitest cannot reach it — so this step is
       # the only thing in CI that ever reads those files. It runs first because it costs ~1 s and a
       # shell defect should not wait behind a five-minute build to surface.
       #
-      # The runner image's preinstalled shellcheck (0.9.0 on `ubuntu-latest` today, and whatever a
-      # future image migration ships) is deliberately NOT used: a checker that changes under us turns
-      # a green branch red on an unrelated merge. This pins the release, verifies its sha256, and asserts the version it
-      # actually got. The `version=` literal below must equal `mise.toml`'s `shellcheck = "..."` — that
-      # pair is what makes "a developer and the gate run the same checker" a fact rather than an
-      # aspiration. Bump the two together (and recompute the digest from the downloaded artifact,
-      # never by hand). It is the ONLY place this workflow names the version: the assert step reads
-      # it back through $GITHUB_ENV so a bump cannot leave the assertion behind.
-      - name: Install shellcheck (pinned)
-        run: |
-          set -euo pipefail
-          version=0.11.0
-          sha256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
-          tarball="shellcheck-v$version.linux.x86_64.tar.xz"
-          curl -fsSL -o "$RUNNER_TEMP/$tarball" \
-            "https://github.com/koalaman/shellcheck/releases/download/v$version/$tarball"
-          echo "$sha256  $RUNNER_TEMP/$tarball" | sha256sum -c -
-          mkdir -p "$HOME/.local/bin"
-          tar -xJf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP"
-          install -m 0755 "$RUNNER_TEMP/shellcheck-v$version/shellcheck" "$HOME/.local/bin/shellcheck"
-          # Ahead of /usr/bin, where the image's own shellcheck lives.
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          echo "SHELLCHECK_VERSION=$version" >> "$GITHUB_ENV"
-
+      # shellcheck comes from `mise.lock` (checksummed, installed by the setup composite through
+      # `.github/actions/mise`), ahead of the runner image's own `/usr/bin/shellcheck` on PATH. That
+      # one is deliberately NOT used: it is 0.9.0 on `ubuntu-latest` today and moves with every image
+      # migration, and a checker that changes under us turns a green branch red on an unrelated merge.
+      # The version is printed so the log shows which checker ran.
       - name: Shellcheck the solver task scripts
         run: |
           set -euo pipefail
+          command -v shellcheck
           shellcheck --version
-          got="$(shellcheck --version | sed -n 's/^version: //p')"
-          [ "$got" = "$SHELLCHECK_VERSION" ] || { echo "expected shellcheck $SHELLCHECK_VERSION, got $got" >&2; exit 1; }
           sh scripts/solver/lint.sh
 
       # The Edge Function (`supabase/functions/`) is Deno code that tsconfig, ESLint and lefthook all
-      # exclude, so this is the only step in CI that reads it. Deno is pinned the same way shellcheck
-      # is — release URL, sha256 computed from the downloaded artifact, version asserted — and the
-      # `version=` literal must equal `mise.toml`'s `deno = "..."`. Bump the two together, and keep
-      # them on the 2.1 line while the Supabase edge runtime embeds Deno 2.1.4. Runs before the
-      # five-minute build for the same reason the shellcheck step does.
-      - name: Install Deno (pinned)
-        run: |
-          set -euo pipefail
-          version=2.1.14
-          sha256=f5b681529a0360e7f430688fc0ba3b25626b3933c370b053a0c27f39ef7a0f90
-          zipfile="deno-x86_64-unknown-linux-gnu.zip"
-          curl -fsSL -o "$RUNNER_TEMP/$zipfile" \
-            "https://github.com/denoland/deno/releases/download/v$version/$zipfile"
-          echo "$sha256  $RUNNER_TEMP/$zipfile" | sha256sum -c -
-          mkdir -p "$HOME/.local/bin"
-          unzip -o -q "$RUNNER_TEMP/$zipfile" -d "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          echo "DENO_VERSION=$version" >> "$GITHUB_ENV"
-
+      # exclude, so this is the only step in CI that reads it. Deno comes from `mise.lock`, the same
+      # way shellcheck does, and stays on the 2.1 line while the Supabase edge runtime embeds Deno
+      # 2.1.4 (see `mise.toml`). Runs before the five-minute build for the same reason the shellcheck
+      # step does.
       - name: Check the Edge Functions (deno check, lint, test)
         run: |
           set -euo pipefail
-          got="$(deno --version | sed -n 's/^deno \([0-9.]*\).*/\1/p')"
-          [ "$got" = "$DENO_VERSION" ] || { echo "expected deno $DENO_VERSION, got $got" >&2; exit 1; }
+          deno --version
           sh scripts/functions/check.sh
 
       - run: pnpm astro sync
@@ -130,14 +103,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
       # Two suites sign in with the PUBLISHABLE key, because what a client holding only that key and
       # a password can reach is their subject: the solver-credential guard (as the machine user) and
       # the role matrix (as human users, through `createSignedInUser`). The stack action always
       # exports it as SUPABASE_KEY, in production's `sb_publishable_` format, and its "Assert Supabase
       # env" step fails the job if it is missing or in another format. `src/test/load-test-env.ts`
       # still fails the run in CI when it is missing, rather than letting either suite skip.
-      - uses: ./.github/actions/supabase-stack
+      - uses: ./.github/actions/supabase-stack # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
 
       # --- the CP-SAT solver service (F-302 proof-of-life) ------------------------------------
       # `solver-transport.integration.test.ts` drives a real job row `queued -> running ->
@@ -155,12 +128,19 @@ jobs:
           echo "SOLVER_MACHINE_PASSWORD=$SOLVER_MACHINE_PASSWORD" >> "$GITHUB_ENV"
           SOLVER_MACHINE_PASSWORD="$SOLVER_MACHINE_PASSWORD" node scripts/provision-solver-user.mjs
 
-      # Same resolver pin as the `solver` job: `version` pins the uv RESOLVER, and must move with
-      # `mise.toml`'s `uv = "..."` — see the note there.
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # uv itself came from `mise.lock` with the rest of the toolchain (the setup composite). Its
+      # download cache is restored here, keyed on `uv.lock` — the same cache the `solver` and `e2e`
+      # jobs use, since all three sync the same lockfile.
+      - name: Locate the uv cache
+        id: uv-cache
+        run: echo "dir=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache uv's downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          version: "0.12.3"
-          working-directory: services/solver
+          path: ${{ steps.uv-cache.outputs.dir }}
+          key: uv-${{ runner.os }}-${{ hashFiles('services/solver/uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-
       - run: uv sync --locked
         working-directory: services/solver
 
@@ -233,8 +213,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - uses: ./.github/actions/supabase-stack
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
+      - uses: ./.github/actions/supabase-stack # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
 
       # --- the CP-SAT solver service, so a spec can press Generate (S-306) ----------------------
       # The same recipe the `integration` job runs, and for the same reasons — see the long comments
@@ -248,12 +228,17 @@ jobs:
           echo "SOLVER_MACHINE_PASSWORD=$SOLVER_MACHINE_PASSWORD" >> "$GITHUB_ENV"
           SOLVER_MACHINE_PASSWORD="$SOLVER_MACHINE_PASSWORD" node scripts/provision-solver-user.mjs
 
-      # Same resolver pin as the `solver` and `integration` jobs: `version` pins the uv RESOLVER and
-      # must move with `mise.toml`'s `uv = "..."`.
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # uv from `mise.lock`, and the same uv cache as the `integration` and `solver` jobs.
+      - name: Locate the uv cache
+        id: uv-cache
+        run: echo "dir=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache uv's downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          version: "0.12.3"
-          working-directory: services/solver
+          path: ${{ steps.uv-cache.outputs.dir }}
+          key: uv-${{ runner.os }}-${{ hashFiles('services/solver/uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-
       - run: uv sync --locked
         working-directory: services/solver
 
@@ -330,17 +315,17 @@ jobs:
   #
   # **No path filtering, and S-302 decided that deliberately** — the earlier note here promising it
   # was wrong about the economics. This job runs ~194 s since S-309's regression baseline joined it
-  # (`tests/test_baseline.py`, ~80 s of the pytest step); `verify`, `integration`, `e2e` and `solver`
-  # carry no `needs:` between them, so they run in parallel and the critical path is `e2e` at ~393 s
-  # (both measured 2026-10-08, PR #135 run 37771005774). Filtering a job that finishes well inside
-  # the critical path saves billed minutes and exactly zero wall clock — while costing
-  # a rewrite of `deploy`'s `if:` gate, because a skipped job is not a success and would stop
-  # shipping `main`. The `always() && !contains(needs.*.result,'failure')` form that fixes it also
-  # switches off the implicit success gate for all four needs at once, on the only job that touches
-  # production. `contracts/**` is cross-cutting besides: it is byte-gated here AND in `verify`, so a
-  # naive `services/solver/**` filter would skip the Python half of the very gate this job exists to
-  # make honest. If deploy wall-clock becomes a problem the lever is GHA Docker layer caching, never
-  # path filters.
+  # (`tests/test_baseline.py`, ~80 s of the pytest step); `verify`, `integration`, `e2e`, `solver` and
+  # `zizmor` carry no `needs:` between them, so they run in parallel and the critical path is `e2e`
+  # at ~393 s (both measured 2026-10-08, PR #135 run 37771005774; `e2e` was ~480–520 s by 2026-12).
+  # Filtering a job that finishes well inside the critical path saves billed minutes and exactly zero
+  # wall clock — while costing a rewrite of `deploy`'s `if:` gate, because a skipped job is not a
+  # success and would stop shipping `main`. The `always() && !contains(needs.*.result,'failure')`
+  # form that fixes it also switches off the implicit success gate for all five needs at once, on the
+  # only job that touches production. `contracts/**` is cross-cutting besides: it is byte-gated here
+  # AND in `verify`, so a naive `services/solver/**` filter would skip the Python half of the very
+  # gate this job exists to make honest. If deploy wall-clock becomes a problem the lever is GHA
+  # Docker layer caching, never path filters.
   solver:
     name: "Solver tests (Python)"
     runs-on: ubuntu-latest
@@ -355,19 +340,25 @@ jobs:
         with:
           persist-credentials: false
 
-      # ortools pins protobuf/numpy tightly, so this package owns a dedicated venv — uv builds it
-      # from the committed lockfile. `working-directory` is repeated here because `defaults.run`
-      # applies to `run:` steps only, not to an action's own file discovery and cache glob.
-      #
-      # `version` pins the uv RESOLVER itself — a separate axis from the action's SHA pin, and one
-      # Dependabot never moves (it bumps `uses:` refs, not `with:` inputs). Left unpinned it silently
-      # floats to latest. It must equal `mise.toml`'s `uv = "..."`, which is what makes "a developer
-      # and the gate build the venv with the same resolver" a fact rather than an aspiration. Move
-      # the two together, by hand.
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # This job never needed Node, so it skips the setup composite and installs uv alone, from
+      # `mise.lock`, through the same mise wrapper. That is what makes "a developer and the gate
+      # build the venv with the same resolver" a fact rather than an aspiration.
+      - uses: ./.github/actions/mise # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
         with:
-          version: "0.12.3"
-          working-directory: services/solver
+          tools: uv
+
+      # ortools pins protobuf/numpy tightly, so this package owns a dedicated venv — uv builds it
+      # from the committed lockfile. The uv cache is the one the `integration` and `e2e` jobs use.
+      - name: Locate the uv cache
+        id: uv-cache
+        run: echo "dir=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache uv's downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.uv-cache.outputs.dir }}
+          key: uv-${{ runner.os }}-${{ hashFiles('services/solver/uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-
 
       # `--locked` is the JS side's `--frozen-lockfile`: it fails if uv.lock is stale rather than
       # silently resolving something the lockfile never recorded.
@@ -386,16 +377,51 @@ jobs:
       # flip from changing this step's behaviour silently.
       - run: uv audit --preview-features audit
 
+  # The gate on `.github/**` itself: zizmor at the pedantic persona, WITH its online audits
+  # (impostor commits, known-vulnerable actions, a `# vX.Y.Z` comment that does not match its SHA),
+  # through `scripts/actions/check.sh`, the one holder of its flags. Any finding fails the job, and
+  # `deploy` needs it. The same script runs offline in `mise run actions:check`, the lefthook
+  # pre-commit hook and `/verify`.
+  #
+  # A job of its own, not a step in `verify`, because it is the one place in this workflow where a
+  # `run:` step holds the token: `GH_TOKEN`, read-only under the workflow's `contents: read` and
+  # scoped to that single step, for the online audits' GitHub API calls. It never shares a runner
+  # with `pnpm install`, so no dependency's build script can reach it: it installs zizmor and
+  # nothing else.
+  #
+  # Online audits can turn this job red on an unchanged tree when a new advisory lands against an
+  # action we pin. That is the same contract `pnpm audit` and `uv audit` already have: bump the pin.
+  zizmor:
+    name: "GitHub Actions static analysis (zizmor)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mise # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
+        with:
+          tools: zizmor
+      - name: zizmor (pedantic, online)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/actions/check.sh --online
+
   deploy:
     name: "Deploy"
-    needs: [verify, integration, e2e, solver]
+    needs: [verify, integration, e2e, solver, zizmor]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      # Node and pnpm only (nothing else here needs a tool), installed cold: no tool cache and no
+      # pnpm-store cache in the one job that publishes, following mise-action's own guidance.
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
+        with:
+          tools: node pnpm
+          cache: "false"
 
       - run: pnpm exec astro sync
       - run: pnpm run build

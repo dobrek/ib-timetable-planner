@@ -5,10 +5,21 @@
 # the solver's toolchain without knowing that `uv` exists — and it is the front door for the
 # cross-ecosystem commands that have no natural home in either package manager.
 #
-# CI deliberately does NOT run through mise: the `solver` job calls `uv` directly via
-# `astral-sh/setup-uv`. That is not duplication to be tidied away — the two paths run the SAME
-# underlying commands (`uv run ruff check`, `uv run mypy`, `uv run pytest`), so a drift between the
-# developer's front door and the gate shows up as a red build rather than as a local-only green.
+# **mise is also CI's installer.** Every job installs its tools from the committed `mise.lock`, in
+# locked mode, through `.github/actions/mise` (the one wrapper around `jdx/mise-action`), so a
+# developer and the gate run the same Node, pnpm, uv, shellcheck, Deno and zizmor by construction
+# rather than by hand-kept pairs of literals. `mise.lock` holds a URL and a checksum per platform
+# (linux-x64 for CI, macos-arm64 for developers), and a locked install fails on any tool it has no
+# entry for. A version bump is therefore: edit this file (or `.node-version` / `package.json`'s
+# `packageManager`) → `mise lock --platform linux-x64,macos-arm64` → commit both files.
+#
+# The one lockstep pair left is mise's own version: `min_version` below and the `version:` input in
+# `.github/actions/mise/action.yml` carry the same literal and move together.
+#
+# CI still calls `uv` and `pnpm` directly (`uv run mypy`, `pnpm lint`), not through `mise run`. That
+# is not duplication to be tidied away: the two paths run the SAME underlying commands, so a drift
+# between the developer's front door and the gate shows up as a red build rather than as a
+# local-only green.
 #
 # **This file is the catalog, not the code.** Every solver task body lives in `scripts/solver/*.sh`
 # (POSIX sh, `set -eu` first, self-locating, sourcing `common.sh`); a task here is a `description`, a
@@ -16,30 +27,35 @@
 # `scripts/`, prettier has no shell parser, steiger covers `src`, vitest cannot reach them — so
 # shellcheck via `mise run solver:check` and CI's `verify` job is the only thing that ever reads them.
 
+# A top-level key, not a setting. It must equal the `version:` in `.github/actions/mise/action.yml`
+# — see the header. Older mises refuse this file rather than write a lockfile CI's mise reads
+# differently.
+min_version = "2026.12.3"
+
 [env]
 _.path = ['{{config_root}}/node_modules/.bin']
 
 [settings]
-# Node is pinned by `.node-version` alone — the file CI's `setup-node` reads via `node-version-file`.
-# This setting makes mise read it too, so a developer resolves the same Node as the gate whatever
-# their global config says. Never add `node` to `[tools]`: that is a second literal to keep in
-# lockstep with `.node-version`. `python` is deliberately not listed — uv owns
-# `services/solver/.python-version`, and a second interpreter source must not exist (see `uv` below).
-idiomatic_version_file_enable_tools = ["node"]
+# Node is pinned by `.node-version` alone and pnpm by `package.json`'s `packageManager` alone. This
+# setting makes mise read both, for developers and CI alike, whatever a global config says, and
+# `mise lock` records them in `mise.lock` like any other tool. Never add `node` or `pnpm` to
+# `[tools]`: that is a second literal to keep in lockstep with the file the rest of the toolchain
+# reads (`.node-version` for Wrangler and editors, `packageManager` for corepack and pnpm itself).
+# `python` is deliberately not listed — uv owns `services/solver/.python-version`, and a second
+# interpreter source must not exist (see `uv` below).
+idiomatic_version_file_enable_tools = ["node", "pnpm"]
 
 [tools]
-# The same version both `setup-uv` steps in `.github/workflows/ci.yml` pin via their `version:`
-# input. Bump all three together — the point of the pin is that a developer and the gate build the
-# venv with the same resolver, not that the number is frozen forever. Python itself is pinned by
-# `services/solver/.python-version` (3.13), which uv reads; duplicating it here would create a
-# second source of truth for the interpreter.
+# The resolver the `integration`, `e2e` and `solver` jobs build the venv with, so a developer and
+# the gate resolve the same `uv.lock` the same way. The point of the pin is that sameness, not that
+# the number is frozen forever. Python itself is pinned by `services/solver/.python-version` (3.13),
+# which uv reads; duplicating it here would create a second source of truth for the interpreter.
 uv = "0.12.3"
 
-# The gate on `scripts/solver/*.sh`, pinned for the same reason `uv` is: this literal must equal the
-# version `.github/workflows/ci.yml`'s verify job downloads (it pins the release URL + sha256 rather
-# than trusting the runner image, which ships 0.9.0 today and moves with every image migration).
-# Bump the two together — a developer and the gate must run the same checker, or a
-# finding lands on push instead of before it.
+# The gate on `scripts/solver/*.sh` and `scripts/functions/*.sh`. Pinned rather than taken from the
+# runner image (which ships 0.9.0 today and moves with every image migration), because a developer
+# and the gate must run the same checker, or a finding lands on push instead of before it. In CI the
+# locked shellcheck sits ahead of the image's `/usr/bin/shellcheck` on PATH.
 shellcheck = "0.11.0"
 
 # The Edge Function's toolchain (`supabase/functions/`), checked by `mise run functions:check` and CI's
@@ -48,6 +64,12 @@ shellcheck = "0.11.0"
 # then refuses. Node tooling never sees these files (tsconfig, ESLint and lefthook exclude them), so
 # this is the only gate that reads them. Bump with the runtime, not before.
 deno = "2.1.14"
+
+# The static analyser for `.github/**` (workflows, composite actions, `dependabot.yml`), run by
+# `mise run actions:check`, the lefthook pre-commit hook, `/verify` and CI's `zizmor` job, all
+# through `scripts/actions/check.sh`, which holds its flags. mise's default (aqua) source, so
+# `mise.lock` carries a URL and checksum per platform like every other tool.
+zizmor = "1.33.1"
 
 # --- solver (services/solver) ---------------------------------------------------------------------
 # ortools pins protobuf/numpy tightly, so this package owns a dedicated venv and every `uv` command
@@ -123,3 +145,12 @@ run = "sh {{config_root}}/scripts/solver/campaign.sh"
 description = "Type-check, lint and test the Edge Functions under supabase/functions (deno check + lint + test)"
 dir = "{{config_root}}"
 run = "sh {{config_root}}/scripts/functions/check.sh"
+
+# --- GitHub Actions (.github/**) --------------------------------------------------------------------
+# zizmor at the pedantic persona, offline. The script holds the flags for every caller (this task,
+# lefthook's pre-commit hook, /verify, and CI's `zizmor` job, which adds `--online`).
+
+[tasks."actions:check"]
+description = "Static-analyse .github/** with zizmor (pedantic, offline) — the check CI's zizmor job runs online"
+dir = "{{config_root}}"
+run = "sh {{config_root}}/scripts/actions/check.sh"

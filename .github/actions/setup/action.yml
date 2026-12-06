@@ -25,7 +25,7 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - uses: ./.github/actions/mise
+    - uses: ./.github/actions/mise # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
       with:
         tools: ${{ inputs.tools }}
         cache: ${{ inputs.cache }}

@@ -405,29 +405,29 @@ Merge, then prove what only `main` can show: `deploy` on the mise toolchain behi
 
 #### Automated
 
-- [x] 1.1 `mise.lock` exists and lists node, pnpm, uv, shellcheck and deno, each with `platforms.linux-x64` and `platforms.macos-arm64` checksums
-- [x] 1.2 Locked install succeeds on the committed files and fails after a deliberate `mise.toml` edit without re-locking
-- [x] 1.3 No `setup-node`, `action-setup`, `setup-uv`, `sha256sum`, `SHELLCHECK_VERSION` or `DENO_VERSION` left under `.github/`
-- [x] 1.4 `mise run solver:check` and `mise run functions:check` pass locally
-- [x] 1.5 `/verify` passes
-- [ ] 1.6 PR CI run: `verify`, `integration`, `e2e` and `solver` all green
+- [x] 1.1 `mise.lock` exists and lists node, pnpm, uv, shellcheck and deno, each with `platforms.linux-x64` and `platforms.macos-arm64` checksums — 958666b3
+- [x] 1.2 Locked install succeeds on the committed files and fails after a deliberate `mise.toml` edit without re-locking — 958666b3
+- [x] 1.3 No `setup-node`, `action-setup`, `setup-uv`, `sha256sum`, `SHELLCHECK_VERSION` or `DENO_VERSION` left under `.github/` — 958666b3
+- [x] 1.4 `mise run solver:check` and `mise run functions:check` pass locally — 958666b3
+- [x] 1.5 `/verify` passes — 958666b3
+- [x] 1.6 PR CI run: `verify`, `integration`, `e2e` and `solver` all green — 958666b3
 
 #### Manual
 
-- [ ] 1.7 PR run logs show a locked install and the locked tool versions in use
-- [ ] 1.8 No step after mise-action carries `MISE_GITHUB_TOKEN` or `GITHUB_TOKEN`
-- [ ] 1.9 Warm-cache run: caches hit, and `e2e` within +10% of a recent `main` run (numbers recorded in `change.md`)
+- [x] 1.7 PR run logs show a locked install and the locked tool versions in use — 958666b3
+- [x] 1.8 No step after mise-action carries `MISE_GITHUB_TOKEN` or `GITHUB_TOKEN` — 958666b3
+- [x] 1.9 Warm-cache run: caches hit, and `e2e` within +10% of a recent `main` run (numbers recorded in `change.md`) — 958666b3
 
 ### Phase 2: zizmor gate
 
 #### Automated
 
-- [ ] 2.1 `mise.lock` holds zizmor 1.33.1 for both platforms
-- [ ] 2.2 `sh scripts/solver/lint.sh` passes and covers `scripts/actions/check.sh`
-- [ ] 2.3 `mise run actions:check` exits 0
-- [ ] 2.4 `sh scripts/actions/check.sh --online` exits 0
-- [ ] 2.5 Deliberate break, local: a tag-pinned `uses:` makes `mise run actions:check` fail
-- [ ] 2.6 Deliberate break, hook: lefthook's `zizmor` job refuses the commit, for `ci.yml` and for a `dependabot.yml`-only change
+- [x] 2.1 `mise.lock` holds zizmor 1.33.1 for both platforms
+- [x] 2.2 `sh scripts/solver/lint.sh` passes and covers `scripts/actions/check.sh`
+- [x] 2.3 `mise run actions:check` exits 0
+- [x] 2.4 `sh scripts/actions/check.sh --online` exits 0
+- [x] 2.5 Deliberate break, local: a tag-pinned `uses:` makes `mise run actions:check` fail
+- [x] 2.6 Deliberate break, hook: lefthook's `zizmor` job refuses the commit, for `ci.yml` and for a `dependabot.yml`-only change
 - [ ] 2.7 PR CI run: all five non-deploy jobs green
 - [ ] 2.8 Deliberate break, CI: an online-only `ref-version-mismatch` commit turns `zizmor` red; the revert is green
 

@@ -5,7 +5,8 @@ description: "Install the tools mise.lock pins, in locked mode, through jdx/mise
 # newest mise), so every caller would have to repeat the literal. Here it is written once, beside
 # every other mise-action setting, and it must equal `mise.toml`'s top-level `min_version`: that pair
 # is the one lockstep the toolchain still has (see the header of `mise.toml`). Callers are the
-# `setup` composite (`verify`, `integration`, `e2e`, `deploy`) and the `solver` job directly.
+# `setup` composite (`verify`, `integration`, `e2e`, `deploy`) and, directly, the `solver` job (uv)
+# and the `zizmor` job (zizmor).
 #
 # checkout comes first, in the calling job: mise reads `mise.toml`, `mise.lock`, `.node-version` and
 # `package.json` from the workspace.

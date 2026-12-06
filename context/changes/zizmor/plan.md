@@ -422,20 +422,20 @@ Merge, then prove what only `main` can show: `deploy` on the mise toolchain behi
 
 #### Automated
 
-- [x] 2.1 `mise.lock` holds zizmor 1.33.1 for both platforms
-- [x] 2.2 `sh scripts/solver/lint.sh` passes and covers `scripts/actions/check.sh`
-- [x] 2.3 `mise run actions:check` exits 0
-- [x] 2.4 `sh scripts/actions/check.sh --online` exits 0
-- [x] 2.5 Deliberate break, local: a tag-pinned `uses:` makes `mise run actions:check` fail
-- [x] 2.6 Deliberate break, hook: lefthook's `zizmor` job refuses the commit, for `ci.yml` and for a `dependabot.yml`-only change
-- [ ] 2.7 PR CI run: all five non-deploy jobs green
-- [ ] 2.8 Deliberate break, CI: an online-only `ref-version-mismatch` commit turns `zizmor` red; the revert is green
+- [x] 2.1 `mise.lock` holds zizmor 1.33.1 for both platforms — 5d24ac7f
+- [x] 2.2 `sh scripts/solver/lint.sh` passes and covers `scripts/actions/check.sh` — 5d24ac7f
+- [x] 2.3 `mise run actions:check` exits 0 — 5d24ac7f
+- [x] 2.4 `sh scripts/actions/check.sh --online` exits 0 — 5d24ac7f
+- [x] 2.5 Deliberate break, local: a tag-pinned `uses:` makes `mise run actions:check` fail — 5d24ac7f
+- [x] 2.6 Deliberate break, hook: lefthook's `zizmor` job refuses the commit, for `ci.yml` and for a `dependabot.yml`-only change — 5d24ac7f
+- [x] 2.7 PR CI run: all five non-deploy jobs green — 5d24ac7f
+- [x] 2.8 Deliberate break, CI: an online-only `ref-version-mismatch` commit turns `zizmor` red; the revert is green — 5d24ac7f
 
 #### Manual
 
-- [ ] 2.9 `zizmor` job ran online, and only its step carries `GH_TOKEN`
-- [ ] 2.10 The red run's annotation renders on the PR
-- [ ] 2.11 `/verify` runs and reports the new step
+- [x] 2.9 `zizmor` job ran online, and only its step carries `GH_TOKEN` — 5d24ac7f
+- [x] 2.10 The red run's annotation renders on the PR — 5d24ac7f
+- [x] 2.11 `/verify` runs and reports the new step — 5d24ac7f
 
 ### Phase 3: Merge & post-merge proof
 
@@ -445,8 +445,8 @@ Merge, then prove what only `main` can show: `deploy` on the mise toolchain behi
 
 #### Manual
 
-- [ ] 3.2 No production solve was running before the merge
+- [x] 3.2 No production solve was running before the merge
 - [ ] 3.3 `deploy` installed Node and pnpm through mise with the cache disabled, and the Worker version carries the merge SHA
 - [ ] 3.4 CodeQL `actions` analysis on the merge commit: no error, no new alert
 - [ ] 3.5 Dependabot run after merge: no config error for either entry
-- [ ] 3.6 Follow-ups recorded in `change.md`
+- [x] 3.6 Follow-ups recorded in `change.md`

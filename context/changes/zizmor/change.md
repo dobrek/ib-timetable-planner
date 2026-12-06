@@ -1,7 +1,7 @@
 ---
 change_id: zizmor
 title: zizmor gate on a mise-managed CI toolchain
-status: plan_reviewed
+status: implementing
 created: 2026-12-05
 updated: 2026-12-06
 archived_at: null

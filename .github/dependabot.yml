@@ -13,8 +13,10 @@
 # imports are exact-pinned in its `deno.json` with no lockfile, and `pnpm audit` cannot see them.
 #
 # Dependabot bumps `uses:` refs, never `with:` inputs. `deploy`'s `wranglerVersion` (lockstep with
-# the `wrangler` devDependency in `package.json`) and setup-uv's `version` (lockstep with
-# `mise.toml`'s `uv`) stay hand-maintained.
+# the `wrangler` devDependency in `package.json`) and mise-action's `version:` in
+# `.github/actions/mise/action.yml` (lockstep with `mise.toml`'s `min_version`) stay hand-maintained.
+# So do the tools themselves: Dependabot has no mise ecosystem, and a tool bump is `mise.toml` →
+# `mise lock --platform linux-x64,macos-arm64` → commit.
 #
 # `directories` is plural on purpose: `directory: "/"` scans only `.github/workflows/` plus a root
 # `action.yml`, so the composite actions under `.github/actions/` would never be updated — and a

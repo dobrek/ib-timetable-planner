@@ -13,22 +13,22 @@
 #   mise run functions:check       # the developer front door
 #   sh scripts/functions/check.sh  # what CI's verify job runs, with `deno` already on PATH
 #
-# Deno is pinned in `mise.toml` and in `.github/workflows/ci.yml`; the two literals move together.
+# Deno is pinned in `mise.toml` and locked in `mise.lock`; CI installs that same locked version.
 set -eu
 
 cd "$(dirname "$0")/../.." || exit 1
 
 . scripts/solver/common.sh
 
-# CI puts the pinned Deno on PATH directly; a developer's shell usually has it only inside the mise
-# environment. Same preference order as scripts/solver/lint.sh.
+# CI puts the locked Deno on PATH through `.github/actions/mise`; a developer's shell usually has it
+# only inside the mise environment. Same preference order as scripts/solver/lint.sh.
 if command -v deno >/dev/null 2>&1; then
   run_deno() { deno "$@"; }
 elif command -v mise >/dev/null 2>&1; then
   run_deno() { mise x -- deno "$@"; }
 else
   die "deno is not installed. It is pinned in mise.toml's [tools] — run 'mise install'," \
-    "or install by hand the version mise.toml pins (the same one .github/workflows/ci.yml installs)."
+    "or install by hand the version mise.lock records (the same one CI installs)."
 fi
 
 found=0

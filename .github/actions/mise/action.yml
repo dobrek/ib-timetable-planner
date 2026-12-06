@@ -1,0 +1,42 @@
+name: "mise (locked toolchain)"
+description: "Install the tools mise.lock pins, in locked mode, through jdx/mise-action. The repo's only reference to mise-action."
+
+# Why a one-step wrapper. mise-action's `version:` input has no default (unset, it floats to the
+# newest mise), so every caller would have to repeat the literal. Here it is written once, beside
+# every other mise-action setting, and it must equal `mise.toml`'s top-level `min_version`: that pair
+# is the one lockstep the toolchain still has (see the header of `mise.toml`). Callers are the
+# `setup` composite (`verify`, `integration`, `e2e`, `deploy`) and the `solver` job directly.
+#
+# checkout comes first, in the calling job: mise reads `mise.toml`, `mise.lock`, `.node-version` and
+# `package.json` from the workspace.
+#
+# `--locked` is passed by hand although mise-action adds it whenever it finds `mise.lock`: written
+# here, a missing or incomplete lockfile fails the install instead of resolving versions from the
+# network. A locked install also never rewrites `mise.lock`.
+#
+# The token: mise-action receives `github.token` by default, for release downloads and API rate
+# limits, and keeps it inside the action (`persist_github_token` defaults to false), so no later step
+# sees it. mise-action also exports mise's `[env]` to later steps, which puts `node_modules/.bin` on
+# PATH, as it is in a developer's mise shell.
+#
+# Inputs reach mise-action through `with:` only. Never interpolate one into a `run:` script (see the
+# env-isolation note in `../supabase-stack/action.yml`). Remote actions are SHA-pinned with an exact
+# `# vX.Y.Z` — see the pinning rule in `ci.yml`.
+inputs:
+  tools:
+    description: "Tools to install, as `mise install` arguments (such as `uv`, or `node pnpm`). Empty installs every tool mise.lock pins."
+    required: false
+    default: ""
+  cache:
+    description: "Whether mise-action restores and saves its tool cache. `deploy` passes false, following mise-action's guidance for publishing jobs."
+    required: false
+    default: "true"
+runs:
+  using: "composite"
+  steps:
+    - name: Install the locked toolchain (mise)
+      uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      with:
+        version: "2026.12.3"
+        install_args: --locked ${{ inputs.tools }}
+        cache: ${{ inputs.cache }}

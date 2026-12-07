@@ -3,8 +3,9 @@ description: "Install the tools mise.lock pins, in locked mode, through jdx/mise
 
 # Why a one-step wrapper. mise-action's `version:` input has no default (unset, it floats to the
 # newest mise), so every caller would have to repeat the literal. Here it is written once, beside
-# every other mise-action setting, and it must equal `mise.toml`'s top-level `min_version`: that pair
-# is the one lockstep the toolchain still has (see the header of `mise.toml`). Callers are the
+# every other mise-action setting, and it must equal `mise.toml`'s top-level `min_version`: one of the
+# two lockstep pairs the toolchain still has (the other is uv's image tag; see the header of
+# `mise.toml`). Callers are the
 # `setup` composite (`verify`, `integration`, `e2e`, `deploy`) and, directly, the `solver` job (uv)
 # and the `zizmor` job (zizmor).
 #
@@ -18,7 +19,10 @@ description: "Install the tools mise.lock pins, in locked mode, through jdx/mise
 # The token: mise-action receives `github.token` by default, for release downloads and API rate
 # limits, and keeps it inside the action (`persist_github_token` defaults to false), so no later step
 # sees it. mise-action also exports mise's `[env]` to later steps, which puts `node_modules/.bin` on
-# PATH, as it is in a developer's mise shell.
+# PATH, as it is in a developer's mise shell. It goes FIRST, ahead of mise's node and pnpm, Docker and
+# `/usr/bin`, so a direct dependency's bin could shadow a tool name, `deploy`'s secret-holding steps
+# included. Accepted: no name collides today, and it grants no new capability, because a direct
+# dependency already runs code in `deploy` through `pnpm run build`.
 #
 # Inputs reach mise-action through `with:` only. Never interpolate one into a `run:` script (see the
 # env-isolation note in `../supabase-stack/action.yml`). Remote actions are SHA-pinned with an exact

@@ -16,9 +16,9 @@
 # to pair with `pnpm audit` / `uv audit`).
 FROM python:3.13-slim
 
-# The same uv the developer and the CI `solver` job build the venv with — `mise.toml`'s `uv = "..."`
-# and both `astral-sh/setup-uv` `version:` inputs in `.github/workflows/ci.yml`. Move all four
-# together; the point of the pin is one resolver across every path that produces this venv.
+# The same uv the developer and every CI job build the venv with: `mise.toml`'s `uv = "..."`, which
+# `mise.lock` locks for CI. This tag is the one copy of it mise cannot reach, so move it with that
+# line; the point of the pin is one resolver across every path that produces this venv.
 COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /uvx /bin/
 
 # `never` + an explicit interpreter path stops uv from downloading a SECOND Python 3.13 next to the

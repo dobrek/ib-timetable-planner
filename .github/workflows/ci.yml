@@ -60,21 +60,28 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup # zizmor: ignore[self-repository] -- `$/` refs blind CodeQL until github/codeql#22755 is fixed
 
-      # `scripts/solver/*.sh` is in every other gate's blind spot — ESLint ignores `scripts/`,
-      # prettier has no shell parser, steiger covers `src`, vitest cannot reach it — so this step is
-      # the only thing in CI that ever reads those files. It runs first because it costs ~1 s and a
-      # shell defect should not wait behind a five-minute build to surface.
+      # `scripts/{solver,functions,actions}/*.sh` are in every other gate's blind spot — ESLint ignores
+      # `scripts/`, prettier has no shell parser, steiger covers `src`, vitest cannot reach them — so
+      # this step is the only thing in CI that ever reads those files. It runs first because it costs
+      # ~1 s and a shell defect should not wait behind a five-minute build to surface.
       #
       # shellcheck comes from `mise.lock` (checksummed, installed by the setup composite through
       # `.github/actions/mise`), ahead of the runner image's own `/usr/bin/shellcheck` on PATH. That
       # one is deliberately NOT used: it is 0.9.0 on `ubuntu-latest` today and moves with every image
       # migration, and a checker that changes under us turns a green branch red on an unrelated merge.
-      # The version is printed so the log shows which checker ran.
-      - name: Shellcheck the solver task scripts
+      # The version is asserted against `mise current shellcheck`, with no literal here, so a PATH
+      # change that let the image's checker win fails this step instead of linting quietly with it.
+      - name: Shellcheck the task scripts
         run: |
           set -euo pipefail
           command -v shellcheck
-          shellcheck --version
+          have="$(shellcheck --version | awk '/^version:/ {print $2}')"
+          want="$(mise current shellcheck)"
+          echo "shellcheck ${have} (mise.lock: ${want})"
+          if [ "$have" != "$want" ]; then
+            echo "::error::shellcheck on PATH is ${have}, but mise.lock pins ${want}"
+            exit 1
+          fi
           sh scripts/solver/lint.sh
 
       # The Edge Function (`supabase/functions/`) is Deno code that tsconfig, ESLint and lefthook all
@@ -95,6 +102,12 @@ jobs:
       - run: pnpm audit --audit-level=high
       - run: pnpm test
       - run: pnpm build
+
+      # Last: trim the pnpm store to what this lockfile references before `actions/cache` saves it.
+      # The cache restores by OS prefix, so without this a lockfile change would save the superseded
+      # packages beside the new ones, run after run.
+      - name: Prune the pnpm store before it is cached
+        run: pnpm store prune
 
   integration:
     name: "Integration tests"
@@ -130,12 +143,14 @@ jobs:
 
       # uv itself came from `mise.lock` with the rest of the toolchain (the setup composite). Its
       # download cache is restored here, keyed on `uv.lock` — the same cache the `solver` and `e2e`
-      # jobs use, since all three sync the same lockfile.
+      # jobs use, since all three sync the same lockfile. Restore only: the `solver` job is its one
+      # writer. This job's background `uv run uvicorn` holds uv's cache lock until the job ends, so the
+      # `uv cache prune --ci` a save needs first would wait out uv's lock timeout here.
       - name: Locate the uv cache
         id: uv-cache
         run: echo "dir=$(uv cache dir)" >> "$GITHUB_OUTPUT"
-      - name: Cache uv's downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore uv's downloads
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.uv-cache.outputs.dir }}
           key: uv-${{ runner.os }}-${{ hashFiles('services/solver/uv.lock') }}
@@ -192,6 +207,10 @@ jobs:
         if: failure()
         run: cat "$RUNNER_TEMP/solver.log"
 
+      # Same reason as the `verify` job's last step.
+      - name: Prune the pnpm store before it is cached
+        run: pnpm store prune
+
   # Stays Docker-free even though the Worker now declares a container: `dev.enable_containers: false`
   # in `wrangler.jsonc` means `astro preview` never builds or starts an image.
   #
@@ -228,12 +247,13 @@ jobs:
           echo "SOLVER_MACHINE_PASSWORD=$SOLVER_MACHINE_PASSWORD" >> "$GITHUB_ENV"
           SOLVER_MACHINE_PASSWORD="$SOLVER_MACHINE_PASSWORD" node scripts/provision-solver-user.mjs
 
-      # uv from `mise.lock`, and the same uv cache as the `integration` and `solver` jobs.
+      # uv from `mise.lock`, and the same uv cache as the `integration` and `solver` jobs, restored
+      # only: `solver` is its one writer (see the `integration` job's note).
       - name: Locate the uv cache
         id: uv-cache
         run: echo "dir=$(uv cache dir)" >> "$GITHUB_OUTPUT"
-      - name: Cache uv's downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore uv's downloads
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.uv-cache.outputs.dir }}
           key: uv-${{ runner.os }}-${{ hashFiles('services/solver/uv.lock') }}
@@ -304,6 +324,10 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+      # Same reason as the `verify` job's last step.
+      - name: Prune the pnpm store before it is cached
+        run: pnpm store prune
+
   # The Python half of the wire-contract gate (F-301). It ships here rather than with the full
   # FR-315 solver lane (S-302) for one reason: without it, "the frozen contract is gated in BOTH
   # suites" would be true locally and false in CI — the exact half-truth the contract exists to
@@ -348,7 +372,8 @@ jobs:
           tools: uv
 
       # ortools pins protobuf/numpy tightly, so this package owns a dedicated venv — uv builds it
-      # from the committed lockfile. The uv cache is the one the `integration` and `e2e` jobs use.
+      # from the committed lockfile. The uv cache is the one the `integration` and `e2e` jobs use, and
+      # this job is its one writer: they only restore it, and this job prunes it last (see below).
       - name: Locate the uv cache
         id: uv-cache
         run: echo "dir=$(uv cache dir)" >> "$GITHUB_OUTPUT"
@@ -376,6 +401,11 @@ jobs:
       # tidy-up — `uv audit` is still experimental, and naming the preview keeps a future default
       # flip from changing this step's behaviour silently.
       - run: uv audit --preview-features audit
+
+      # Last, so the cache this job saves holds only what is worth keeping: `--ci` drops pre-built
+      # wheels and keeps wheels built from source, as uv's GitHub guide recommends. Here and nowhere
+      # else because no uv process is still running in this job.
+      - run: uv cache prune --ci
 
   # The gate on `.github/**` itself: zizmor at the pedantic persona, WITH its online audits
   # (impostor commits, known-vulnerable actions, a `# vX.Y.Z` comment that does not match its SHA),
@@ -474,7 +504,7 @@ jobs:
       # the layer PUSH stays incremental via registry-side dedup, but the build itself re-runs from
       # scratch on each ephemeral runner. Measured 2026-08-18 on the first container deploy: +37 s
       # on this job (101 s vs a 64 s baseline; ~7 s build, ~17 s first push, ~5 s rollout) against a
-      # pipeline whose critical path is the `e2e` job (426 s then; ~393 s on 2026-10-08, PR #135) — so
+      # pipeline whose critical path is the `e2e` job (426 s then; ~393 s on 2026-10-08, PR #135; ~480–520 s by 2026-12) — so
       # layer caching is NOT warranted.
       # If the image grows and it starts to bite, the lever is `cache-from`/`cache-to: type=gha`,
       # never path filters.

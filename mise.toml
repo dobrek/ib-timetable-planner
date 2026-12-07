@@ -13,8 +13,10 @@
 # entry for. A version bump is therefore: edit this file (or `.node-version` / `package.json`'s
 # `packageManager`) → `mise lock --platform linux-x64,macos-arm64` → commit both files.
 #
-# The one lockstep pair left is mise's own version: `min_version` below and the `version:` input in
-# `.github/actions/mise/action.yml` carry the same literal and move together.
+# Two lockstep pairs are left, both moved by hand. mise's own version: `min_version` below and the
+# `version:` input in `.github/actions/mise/action.yml` carry the same literal. And uv's: the solver
+# image copies uv from `ghcr.io/astral-sh/uv:<version>` (`services/solver/Dockerfile`), which neither
+# `mise.lock` nor Dependabot reaches, so that tag moves with `uv` below.
 #
 # CI still calls `uv` and `pnpm` directly (`uv run mypy`, `pnpm lint`), not through `mise run`. That
 # is not duplication to be tidied away: the two paths run the SAME underlying commands, so a drift
@@ -50,12 +52,15 @@ idiomatic_version_file_enable_tools = ["node", "pnpm"]
 # the gate resolve the same `uv.lock` the same way. The point of the pin is that sameness, not that
 # the number is frozen forever. Python itself is pinned by `services/solver/.python-version` (3.13),
 # which uv reads; duplicating it here would create a second source of truth for the interpreter.
+# The solver image's `ghcr.io/astral-sh/uv` tag (`services/solver/Dockerfile`) moves with it — see
+# the header.
 uv = "0.12.3"
 
-# The gate on `scripts/solver/*.sh` and `scripts/functions/*.sh`. Pinned rather than taken from the
-# runner image (which ships 0.9.0 today and moves with every image migration), because a developer
-# and the gate must run the same checker, or a finding lands on push instead of before it. In CI the
-# locked shellcheck sits ahead of the image's `/usr/bin/shellcheck` on PATH.
+# The gate on `scripts/solver/*.sh`, `scripts/functions/*.sh` and `scripts/actions/*.sh`. Pinned
+# rather than taken from the runner image (which ships 0.9.0 today and moves with every image
+# migration), because a developer and the gate must run the same checker, or a finding lands on push
+# instead of before it. In CI the locked shellcheck sits ahead of the image's `/usr/bin/shellcheck`
+# on PATH.
 shellcheck = "0.11.0"
 
 # The Edge Function's toolchain (`supabase/functions/`), checked by `mise run functions:check` and CI's

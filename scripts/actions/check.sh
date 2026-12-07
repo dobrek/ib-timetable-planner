@@ -30,7 +30,13 @@ cd "$(dirname "$0")/../.." || exit 1
 
 network="--offline"
 case "${1-}" in
-  --online) network="" ;;
+  --online)
+    # zizmor falls back to offline, with one WARN and exit 0, when it finds no token: CI's online gate
+    # would stay green without running a single online audit. Refuse instead.
+    [ -n "${GH_TOKEN-}${GITHUB_TOKEN-}${ZIZMOR_GITHUB_TOKEN-}" ] ||
+      die "--online needs a GitHub token in GH_TOKEN (or GITHUB_TOKEN / ZIZMOR_GITHUB_TOKEN)."
+    network=""
+    ;;
   "") ;;
   *) die "usage: sh scripts/actions/check.sh [--online]" ;;
 esac

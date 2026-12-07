@@ -7,8 +7,10 @@ description: "Install the locked toolchain through ./.github/actions/mise, resto
 #
 # Node and pnpm come from `mise.lock` (read from `.node-version` and `packageManager`), like every
 # other tool. mise-action caches installed TOOLS only, so pnpm's store is cached here, keyed on the
-# lockfile and restored by OS prefix, so a lockfile change still starts warm. `deploy` passes
-# `cache: "false"`: it installs cold, following mise-action's guidance for publishing jobs.
+# lockfile and restored by OS prefix, so a lockfile change still starts warm. Each job that keeps the
+# cache prunes the store as its last step, so a save holds only what the lockfile references.
+# `deploy` passes `cache: "false"`: it installs cold, following mise-action's guidance for publishing
+# jobs.
 #
 # Inputs reach `run:` scripts only through `env:`, never `${{ }}` (see the env-isolation note in
 # `../supabase-stack/action.yml`); passing one to a nested action's `with:` is fine. Remote actions

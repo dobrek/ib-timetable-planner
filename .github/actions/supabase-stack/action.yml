@@ -85,7 +85,7 @@ runs:
     #
     # The action takes no inputs. One added later reaches a script through `env:`, never as `${{ }}`
     # inside `run:`: an expression there is pasted into the script text before bash parses it, so a
-    # non-literal value from a caller would execute as code. No `run:` in either composite action
+    # non-literal value from a caller would execute as code. No `run:` in any composite action here
     # interpolates one.
     - name: Export Supabase env
       shell: bash

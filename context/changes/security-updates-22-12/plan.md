@@ -218,22 +218,22 @@ No schema or data change. To undo, revert the squash commit and merge that; do n
 
 #### Automated
 
-- [x] 2.1 `pnpm audit` still reports 0 vulnerabilities, with exactly 1 ignored
-- [x] 2.2 `pnpm exec vitest run bench/campaign` passes
-- [x] 2.3 `pnpm check` and `pnpm lint` pass
+- [x] 2.1 `pnpm audit` still reports 0 vulnerabilities, with exactly 1 ignored — 69fb2e28
+- [x] 2.2 `pnpm exec vitest run bench/campaign` passes — 69fb2e28
+- [x] 2.3 `pnpm check` and `pnpm lint` pass — 69fb2e28
 
 ### Phase 3: Full verification and PR
 
 #### Automated
 
-- [ ] 3.1 `/verify` passes
-- [ ] 3.2 Integration suites pass locally, with the solver suites run and not skipped
-- [ ] 3.3 The e2e suite passes locally against a fresh build
+- [x] 3.1 `/verify` passes
+- [x] 3.2 Integration suites pass locally, with the solver suites run and not skipped
+- [x] 3.3 The e2e suite passes locally against a fresh build
 - [ ] 3.4 All CI jobs on the PR pass
 
 #### Manual
 
-- [ ] 3.5 Signed-in board check: load, drag and drop, reload
-- [ ] 3.6 Styling looks right on the four pages, in light and dark
-- [ ] 3.7 Page navigation and the Back button work
+- [x] 3.5 Signed-in board check: load, drag and drop, reload
+- [x] 3.6 Styling looks right on the four pages, in light and dark
+- [x] 3.7 Page navigation and the Back button work
 - [ ] 3.8 After merge, the production site loads and a plan opens

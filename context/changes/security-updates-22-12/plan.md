@@ -207,20 +207,20 @@ No schema or data change. To undo, revert the squash commit and merge that; do n
 
 #### Automated
 
-- [x] 1.1 `pnpm audit` reports 0 vulnerabilities, with only already-ignored advisories left
-- [x] 1.2 `pnpm why -r vite` shows exactly one vite version, 8.4.4 or later
-- [x] 1.3 `package.json` differs only in the `astro` range, and the held packages keep their lockfile versions
-- [x] 1.4 `pnpm install --frozen-lockfile` succeeds
-- [x] 1.5 `pnpm astro sync`, `pnpm check`, `pnpm lint`, `pnpm steiger` and `pnpm test` pass
-- [x] 1.6 `pnpm build` passes, including the postbuild key check
+- [x] 1.1 `pnpm audit` reports 0 vulnerabilities, with only already-ignored advisories left — bc9a6963
+- [x] 1.2 `pnpm why -r vite` shows exactly one vite version, 8.4.4 or later — bc9a6963
+- [x] 1.3 `package.json` differs only in the `astro` range, and the held packages keep their lockfile versions — bc9a6963
+- [x] 1.4 `pnpm install --frozen-lockfile` succeeds — bc9a6963
+- [x] 1.5 `pnpm astro sync`, `pnpm check`, `pnpm lint`, `pnpm steiger` and `pnpm test` pass — bc9a6963
+- [x] 1.6 `pnpm build` passes, including the postbuild key check — bc9a6963
 
 ### Phase 2: Dependency cleanups
 
 #### Automated
 
-- [ ] 2.1 `pnpm audit` still reports 0 vulnerabilities, with exactly 1 ignored
-- [ ] 2.2 `pnpm exec vitest run bench/campaign` passes
-- [ ] 2.3 `pnpm check` and `pnpm lint` pass
+- [x] 2.1 `pnpm audit` still reports 0 vulnerabilities, with exactly 1 ignored
+- [x] 2.2 `pnpm exec vitest run bench/campaign` passes
+- [x] 2.3 `pnpm check` and `pnpm lint` pass
 
 ### Phase 3: Full verification and PR
 

@@ -24,6 +24,9 @@ overrides:
   "smol-toml@>=1.0.0 <1.9.0": ^1.9.0
   "http-cache-semantics@>=4.0.0 <4.3.0": ^4.3.0
   "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
+  # Crosses a major: svgo 4.1.0, the latest release, pins css-what ^7, and the fixes are in 8.x only.
+  # Drop this once svgo ships the bump (svg/svgo#2357).
+  "css-what@>=7.0.0 <8.1.0": ^8.1.0
 audit:
   ignore:
     # braces <=3.0.3: stack exhaustion on deeply nested brace patterns. No patched release exists

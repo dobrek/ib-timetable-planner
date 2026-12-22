@@ -29,12 +29,9 @@ overrides:
   "css-what@>=7.0.0 <8.1.0": ^8.1.0
 audit:
   ignore:
-    # braces <=3.0.3: stack exhaustion on deeply nested brace patterns. No patched release exists
-    # (3.0.3 is the latest). It arrives only through steiger, a dev-time lint run over this repo's own
-    # paths, so no untrusted pattern reaches it. Drop this once braces or steiger ships a fix.
-    - GHSA-vfj7-8cjw-p6xm
     # zod <4.6.6: memory exhaustion validating oversized constrained collections. The app's own zod
-    # is 4.6.7 (patched); the 3.x copy arrives only through steiger, which pins zod ^3.25.76 up to
-    # its latest release (0.8.0) and fails on a zod 4 override. Steiger validates its own config at
-    # dev time, so no untrusted input reaches it. Drop this once steiger moves to zod 4.
+    # is 4.6.7 (patched). The 3.x copy arrives through two dev-time tools: steiger 0.6, which fails on
+    # a zod 4 override, and eslint-plugin-react-compiler 19.1.0-rc.2. Both only read this repo's own
+    # config and code, so no untrusted input reaches it. steiger 0.11 already uses zod 4, but bumping
+    # it removes one source only. Drop this once both sources are gone.
     - GHSA-mrhx-c7xc-m3w5

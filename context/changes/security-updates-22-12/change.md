@@ -1,7 +1,7 @@
 ---
 change_id: security-updates-22-12
 title: Security updates 22 12
-status: implementing
+status: implemented
 created: 2026-12-22
 updated: 2026-12-22
 archived_at: null

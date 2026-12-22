@@ -226,14 +226,14 @@ No schema or data change. To undo, revert the squash commit and merge that; do n
 
 #### Automated
 
-- [x] 3.1 `/verify` passes
-- [x] 3.2 Integration suites pass locally, with the solver suites run and not skipped
-- [x] 3.3 The e2e suite passes locally against a fresh build
-- [ ] 3.4 All CI jobs on the PR pass
+- [x] 3.1 `/verify` passes — 15ca475d
+- [x] 3.2 Integration suites pass locally, with the solver suites run and not skipped — 15ca475d
+- [x] 3.3 The e2e suite passes locally against a fresh build — 15ca475d
+- [x] 3.4 All CI jobs on the PR pass — 15ca475d
 
 #### Manual
 
-- [x] 3.5 Signed-in board check: load, drag and drop, reload
-- [x] 3.6 Styling looks right on the four pages, in light and dark
-- [x] 3.7 Page navigation and the Back button work
-- [ ] 3.8 After merge, the production site loads and a plan opens
+- [x] 3.5 Signed-in board check: load, drag and drop, reload — 15ca475d
+- [x] 3.6 Styling looks right on the four pages, in light and dark — 15ca475d
+- [x] 3.7 Page navigation and the Back button work — 15ca475d
+- [x] 3.8 After merge, the production site loads and a plan opens

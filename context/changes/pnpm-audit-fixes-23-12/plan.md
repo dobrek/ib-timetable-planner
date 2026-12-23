@@ -270,9 +270,9 @@ Run the full local gate, let CI test Linux and the runtime suites, then merge an
 
 #### Automated
 
-- [x] 3.1 `/verify` passes
-- [x] 3.2 All CI jobs on the PR pass on pnpm 12.30.1
+- [x] 3.1 `/verify` passes — bb8d4e87
+- [x] 3.2 All CI jobs on the PR pass on pnpm 12.30.1 — bb8d4e87
 
 #### Manual
 
-- [ ] 3.3 After merge, the deploy succeeds, the production site loads and a plan opens
+- [x] 3.3 After merge, the deploy succeeds, the production site loads and a plan opens

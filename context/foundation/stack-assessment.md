@@ -43,8 +43,8 @@ are CI gates.
 
 **Framework (app): Astro 7.3.2 + React 19.2.7 islands.** Server output on
 `@astrojs/cloudflare` 14.3.1. The React Compiler (`babel-plugin-react-compiler` 1.0.0) is
-lint-backed by `eslint-plugin-react-compiler`. Feature-Sliced Design sits on top and is
-machine-enforced: `steiger src --fail-on-warnings` is a CI gate. File routing in `src/pages/`,
+lint-backed by the compiler rules in `eslint-plugin-react-hooks`. Feature-Sliced Design sits on
+top and is machine-enforced: `steiger src --fail-on-warnings` is a CI gate. File routing in `src/pages/`,
 Astro Actions in `src/actions/index.ts`, deny-by-default middleware in `src/middleware.ts`
 (45 lines, `getUser()` per request).
 

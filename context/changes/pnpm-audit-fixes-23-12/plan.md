@@ -249,22 +249,22 @@ Run the full local gate, let CI test Linux and the runtime suites, then merge an
 
 #### Automated
 
-- [x] 1.1 `pnpm --version` prints 12.30.1 in the repo
-- [x] 1.2 `mise.lock` differs only in its pnpm block, and re-locking changes nothing
-- [x] 1.3 `pnpm-lock.yaml` differs only in pnpm's own entries
-- [x] 1.4 `pnpm install --frozen-lockfile` passes, leaves the lockfile unchanged and prints no approval notice
-- [x] 1.5 `pnpm audit` no longer lists pnpm
+- [x] 1.1 `pnpm --version` prints 12.30.1 in the repo — 419e5312
+- [x] 1.2 `mise.lock` differs only in its pnpm block, and re-locking changes nothing — 419e5312
+- [x] 1.3 `pnpm-lock.yaml` differs only in pnpm's own entries — 419e5312
+- [x] 1.4 `pnpm install --frozen-lockfile` passes, leaves the lockfile unchanged and prints no approval notice — 419e5312
+- [x] 1.5 `pnpm audit` no longer lists pnpm — 419e5312
 
 ### Phase 2: Clear the dependency findings
 
 #### Automated
 
-- [ ] 2.1 `pnpm audit` finds no vulnerabilities and reports nothing ignored
-- [ ] 2.2 svgo, css-select, css-what, domutils and zod 3 are gone from the lockfile, and postcss-selector-parser is at 7.1.8 or later
-- [ ] 2.3 The held packages keep their lockfile versions
-- [ ] 2.4 The install prints no "override matched no dependency" warning
-- [ ] 2.5 `pnpm astro sync`, `pnpm check`, `pnpm lint`, `pnpm steiger` and `pnpm test` pass
-- [ ] 2.6 The build is identical to the baseline build
+- [x] 2.1 `pnpm audit` finds no vulnerabilities and reports nothing ignored
+- [x] 2.2 svgo, css-select, css-what, domutils and zod 3 are gone from the lockfile, and postcss-selector-parser is at 7.1.8 or later
+- [x] 2.3 The held packages keep their lockfile versions
+- [x] 2.4 The install prints no "override matched no dependency" warning
+- [x] 2.5 `pnpm astro sync`, `pnpm check`, `pnpm lint`, `pnpm steiger` and `pnpm test` pass
+- [x] 2.6 The build is identical to the baseline build
 
 ### Phase 3: Verify and open the PR
 

@@ -8,7 +8,6 @@ skills:
   dirs: []
 overrides:
   "brace-expansion@>=1.0.0 <1.1.21": ^1.1.21
-  "brace-expansion@>=5.0.6 <5.0.12": ^5.0.12
   "browserslist@>=4.0.0 <4.28.8": ^4.28.8
   "@babel/core@>=7.0.0 <7.29.7": ^7.29.7
   "esbuild@>=0.27.0 <0.28.1": ^0.28.1
@@ -21,20 +20,11 @@ overrides:
   "undici@>=8.0.0 <8.12.2": ^8.12.2
   "fast-uri@>=3.0.0 <3.1.9": ^3.1.9
   "postcss@>=8.0.0 <8.5.26": ^8.5.26
-  "postcss-selector-parser@>=7.0.0 <7.1.6": ^7.1.6
-  "svgo@>=4.0.0 <4.1.0": ^4.1.0
+  "postcss-selector-parser@>=7.0.0 <7.1.8": ^7.1.8
+  # Astro loads svgo only for experimental.svgOptimizer, which this app does not use.
+  # Remove this line before turning that option on.
+  "astro>svgo": "-"
   "sharp@>=0.34.5 <0.35.5": ^0.35.5
   "smol-toml@>=1.0.0 <1.9.0": ^1.9.0
   "http-cache-semantics@>=4.0.0 <4.3.0": ^4.3.0
   "source-map-js@>=1.0.0 <1.2.2": ^1.2.2
-  # Crosses a major: svgo 4.1.0, the latest release, pins css-what ^7, and the fixes are in 8.x only.
-  # Drop this once svgo ships the bump (svg/svgo#2357).
-  "css-what@>=7.0.0 <8.1.0": ^8.1.0
-audit:
-  ignore:
-    # zod <4.6.6: memory exhaustion validating oversized constrained collections. The app's own zod
-    # is 4.6.7 (patched). The 3.x copy arrives through two dev-time tools: steiger 0.6, which fails on
-    # a zod 4 override, and eslint-plugin-react-compiler 19.1.0-rc.2. Both only read this repo's own
-    # config and code, so no untrusted input reaches it. steiger 0.11 already uses zod 4, but bumping
-    # it removes one source only. Drop this once both sources are gone.
-    - GHSA-mrhx-c7xc-m3w5

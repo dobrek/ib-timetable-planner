@@ -15,7 +15,7 @@ Interactive timetable planner for IB (International Baccalaureate) programmes. A
 
 - [mise](https://mise.jdx.dev/), at least the `min_version` in `mise.toml` — installs every tool below except Docker, at the versions `mise.lock` records: run `mise install` once in the repo
 - Node.js 26.12.1 (pinned by `.node-version`)
-- [pnpm](https://pnpm.io/) 12.9.1 (pinned by `packageManager`)
+- [pnpm](https://pnpm.io/) 12.30.1 (pinned by `packageManager`)
 - uv, shellcheck, Deno and zizmor (pinned in `mise.toml`; CI installs the same locked versions)
 - [Docker Desktop](https://www.docker.com/) — required by the local Supabase stack
 

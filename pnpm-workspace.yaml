@@ -3,6 +3,9 @@ allowBuilds:
   lefthook: true
   sharp: true
   workerd: true
+# The repo commits its own agent skills in .claude/skills, so dependencies may not link theirs in.
+skills:
+  dirs: []
 overrides:
   "brace-expansion@>=1.0.0 <1.1.21": ^1.1.21
   "brace-expansion@>=5.0.6 <5.0.12": ^5.0.12

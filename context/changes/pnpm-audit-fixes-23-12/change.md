@@ -1,7 +1,7 @@
 ---
 change_id: pnpm-audit-fixes-23-12
 title: Pnpm audit fixes 23 12
-status: implementing
+status: implemented
 created: 2026-12-23
 updated: 2026-12-23
 archived_at: null

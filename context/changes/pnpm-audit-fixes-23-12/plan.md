@@ -259,19 +259,19 @@ Run the full local gate, let CI test Linux and the runtime suites, then merge an
 
 #### Automated
 
-- [x] 2.1 `pnpm audit` finds no vulnerabilities and reports nothing ignored
-- [x] 2.2 svgo, css-select, css-what, domutils and zod 3 are gone from the lockfile, and postcss-selector-parser is at 7.1.8 or later
-- [x] 2.3 The held packages keep their lockfile versions
-- [x] 2.4 The install prints no "override matched no dependency" warning
-- [x] 2.5 `pnpm astro sync`, `pnpm check`, `pnpm lint`, `pnpm steiger` and `pnpm test` pass
-- [x] 2.6 The build is identical to the baseline build
+- [x] 2.1 `pnpm audit` finds no vulnerabilities and reports nothing ignored — af305301
+- [x] 2.2 svgo, css-select, css-what, domutils and zod 3 are gone from the lockfile, and postcss-selector-parser is at 7.1.8 or later — af305301
+- [x] 2.3 The held packages keep their lockfile versions — af305301
+- [x] 2.4 The install prints no "override matched no dependency" warning — af305301
+- [x] 2.5 `pnpm astro sync`, `pnpm check`, `pnpm lint`, `pnpm steiger` and `pnpm test` pass — af305301
+- [x] 2.6 The build is identical to the baseline build — af305301
 
 ### Phase 3: Verify and open the PR
 
 #### Automated
 
-- [ ] 3.1 `/verify` passes
-- [ ] 3.2 All CI jobs on the PR pass on pnpm 12.30.1
+- [x] 3.1 `/verify` passes
+- [x] 3.2 All CI jobs on the PR pass on pnpm 12.30.1
 
 #### Manual
 

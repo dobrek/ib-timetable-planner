@@ -174,6 +174,16 @@ the fallback is an admin on the Users page when the account is still on its temp
 (**Authentication → Users**), which is an action outside the app. S-411 does not add an admin-side
 reset of a confirmed password.
 
+**"Invalid email or password. If you're sure they're right, ask your admin."** is what the sign-in page
+says to every refused account (#185): an unknown address, a wrong password, a banned account and an
+invitation nobody has accepted yet all read the same, so the page never tells a stranger which addresses
+belong to staff. A person who asks you about it may therefore be banned or still invited, not
+mistyping. Look at their status on the Users page first: a **Banned** account stays out until an admin
+presses **Unban**, and **Invited** or **Invitation expired** needs the newest email's link, or
+**Re-send**. Someone with access to the deployment can read Auth's real code in Workers Logs, on the `[sign-in] outcome=… code=… status=…` line
+(`user_banned`, `email_not_confirmed`, `invalid_credentials`). That line never names the address, so
+match it by time.
+
 **An account for someone an email invitation cannot reach** (S-409, FR-403) is made on the Users page
 (**Create account**, the fallback beside **Invite**), not in the dashboard: the app generates a 24-character temporary password and
 shows it once, and the person must choose their own at first sign-in, until when they hold no access.

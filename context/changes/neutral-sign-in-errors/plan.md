@@ -269,13 +269,13 @@ No migration, and only the Worker's code changes. An old link that carries a mes
 
 #### Automated
 
-- [x] 2.1 The new spec passes with the local stack up
-- [x] 2.2 Deliberate break: the "same answer" test fails when `user_banned` is mapped to another code, and passes once restored
-- [x] 2.3 The full local gate passes
-- [ ] 2.4 All CI jobs pass on the PR
+- [x] 2.1 The new spec passes with the local stack up — 0eab3775
+- [x] 2.2 Deliberate break: the "same answer" test fails when `user_banned` is mapped to another code, and passes once restored — 0eab3775
+- [x] 2.3 The full local gate passes — 0eab3775
+- [x] 2.4 All CI jobs pass on the PR — 0eab3775
 
 #### Manual
 
-- [x] 2.5 The docs match the behaviour that shipped
+- [x] 2.5 The docs match the behaviour that shipped — 0eab3775
 - [ ] 2.6 The hosted check is done after the deploy, and its result is recorded in `change.md`
 - [ ] 2.7 #185 is closed and ticked in #183

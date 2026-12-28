@@ -1,6 +1,13 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 
 /**
+ * What the sign-in page says to every sign-in Auth refused because of the account, whatever the
+ * reason (`src/_pages/sign-in/model/sign-in-error.ts`). Written out here rather than imported, so a
+ * change of wording has to be made twice, on purpose.
+ */
+export const SIGN_IN_REFUSED = "Invalid email or password. If you're sure they're right, ask your admin.";
+
+/**
  * Sign in through the real UI and wait for the post-login redirect. Only the setup files call this
  * (`auth.setup.ts`, `no-role.setup.ts`): every spec starts signed in from their storageState. Two
  * sanctioned exceptions, each for a throwaway account in a fresh context (e2e/CLAUDE.md):

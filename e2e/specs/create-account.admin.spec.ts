@@ -4,7 +4,7 @@ import { adminEmail } from "../admin-credentials.mjs";
 import { waitForAccountHydration } from "../support/account";
 import { deleteUserByEmail, strongPassword } from "../support/admin-api";
 import { clickToReveal } from "../support/planner";
-import { fillSignInForm, signInThroughUi, withFreshContext } from "../support/sign-in";
+import { fillSignInForm, SIGN_IN_REFUSED, signInThroughUi, withFreshContext } from "../support/sign-in";
 import { rolePicker as picker, userRow as rowFor } from "../support/users";
 
 // An admin creates an account with a temporary password, and the new person's first sign-in
@@ -97,7 +97,7 @@ test("a lost password is re-issued once, and the old one stops working", async (
       await fillSignInForm(person, email, first);
       await person.getByRole("button", { name: /sign in/i }).click();
       await expect(person).toHaveURL(/\/auth\/signin/);
-      await expect(person.getByText(/invalid login credentials/i)).toBeVisible();
+      await expect(person.getByRole("alert")).toHaveText(SIGN_IN_REFUSED);
     });
   } finally {
     await deleteUserByEmail(email);

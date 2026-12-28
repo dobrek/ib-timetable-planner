@@ -1,10 +1,11 @@
 ---
 import Layout from "@/app/layouts/BaseLayout.astro";
+import { signInErrorMessage } from "@/_pages/sign-in/model/sign-in-error";
 import SignInPage from "@/_pages/sign-in/ui/SignInPage.astro";
 
-const error = Astro.url.searchParams.get("error");
+const serverError = signInErrorMessage(Astro.url.searchParams);
 ---
 
 <Layout title="Sign in">
-  <SignInPage serverError={error} />
+  <SignInPage serverError={serverError} />
 </Layout>

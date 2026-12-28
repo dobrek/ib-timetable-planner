@@ -253,29 +253,29 @@ No migration, and only the Worker's code changes. An old link that carries a mes
 
 #### Automated
 
-- [x] 1.1 Unit tests cover all five rows of #185's table, an unknown code, the rate limit, a 5xx, an unreachable server and a thrown non-Auth value
-- [x] 1.2 Unit tests show the plain form for free text, an empty value, `constructor` and `toString`
-- [x] 1.3 Type check passes
-- [x] 1.4 Lint and layer checks pass
-- [x] 1.5 Build passes
-- [x] 1.6 The updated create-account spec passes with the local stack up
+- [x] 1.1 Unit tests cover all five rows of #185's table, an unknown code, the rate limit, a 5xx, an unreachable server and a thrown non-Auth value — 6546eddc
+- [x] 1.2 Unit tests show the plain form for free text, an empty value, `constructor` and `toString` — 6546eddc
+- [x] 1.3 Type check passes — 6546eddc
+- [x] 1.4 Lint and layer checks pass — 6546eddc
+- [x] 1.5 Build passes — 6546eddc
+- [x] 1.6 The updated create-account spec passes with the local stack up — 6546eddc
 
 #### Manual
 
-- [x] 1.7 A wrong password shows the new sentence and reads well in light and dark themes
-- [x] 1.8 A correct sign-in still lands on `/dashboard`
+- [x] 1.7 A wrong password shows the new sentence and reads well in light and dark themes — 6546eddc
+- [x] 1.8 A correct sign-in still lands on `/dashboard` — 6546eddc
 
 ### Phase 2: Browser proof, docs and the hosted check
 
 #### Automated
 
-- [ ] 2.1 The new spec passes with the local stack up
-- [ ] 2.2 Deliberate break: the "same answer" test fails when `user_banned` is mapped to another code, and passes once restored
-- [ ] 2.3 The full local gate passes
+- [x] 2.1 The new spec passes with the local stack up
+- [x] 2.2 Deliberate break: the "same answer" test fails when `user_banned` is mapped to another code, and passes once restored
+- [x] 2.3 The full local gate passes
 - [ ] 2.4 All CI jobs pass on the PR
 
 #### Manual
 
-- [ ] 2.5 The docs match the behaviour that shipped
+- [x] 2.5 The docs match the behaviour that shipped
 - [ ] 2.6 The hosted check is done after the deploy, and its result is recorded in `change.md`
 - [ ] 2.7 #185 is closed and ticked in #183

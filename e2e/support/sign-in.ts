@@ -33,8 +33,9 @@ export async function signInThroughUi(
 
 /**
  * Open /auth/signin and fill it once the form is live, without submitting. A spec that submits a
- * sign-in it expects to be REFUSED (`create-account.admin.spec.ts`'s dead password) uses this
- * directly; `signInThroughUi` builds on it.
+ * sign-in it expects to be REFUSED uses this directly: `create-account.admin.spec.ts`'s dead password,
+ * and every attempt in `sign-in-errors-unauth.spec.ts` (#185), whose refusals ARE the behaviour under
+ * test (e2e/CLAUDE.md). `signInThroughUi` builds on it.
  *
  * SignInForm is a controlled React island (`client:load`): its inputs are bound to useState(""), so
  * a value typed BEFORE hydration is discarded the instant React mounts and re-binds the input to its

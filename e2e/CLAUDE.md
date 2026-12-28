@@ -1,7 +1,7 @@
 # E2E Testing Rules
 
 Rules for authoring Playwright specs in this directory. They keep generated/edited
-tests stable by default — apply them rather than reinventing per spec. Of the 35
+tests stable by default — apply them rather than reinventing per spec. Of the 40
 specs here, `seed`, `auth`, `auth-guard` and `action-unauth` are the exemplars;
 model new specs on them.
 
@@ -11,7 +11,8 @@ hydration-race `clickToReveal`, the `gotoStable` navigation retry, `shortId`, an
 `e2e/support/planner.ts`; the account page's hydration gate
 (`waitForAccountHydration`) lives in `e2e/support/account.ts`; the setup files'
 UI sign-in (`signInThroughUi`, and the hydration-gated `fillSignInForm` it builds
-on, for a sign-in a spec expects refused) lives in `e2e/support/sign-in.ts`; the throwaway
+on, for a sign-in a spec expects refused, plus the one sentence a refusal shows,
+`SIGN_IN_REFUSED`) lives in `e2e/support/sign-in.ts`; the throwaway
 user's loopback-only service-role client (`adminClient`) lives in
 `e2e/support/admin-api.ts`, the Users page's absence check, paired with the
 admin's presence (`expectUsersPageHidden`), in `e2e/support/users.ts`, and the
@@ -60,15 +61,17 @@ spec; promote a helper to `support/` only once a second spec needs it.
 - **Authenticate via `storageState`, never through the UI in a test.** The `setup`
   project already did the login; authenticated specs start signed in. (The only
   files that drive the sign-in UI are the four setup files, `auth.setup.ts`,
-  `no-role.setup.ts`, `viewer.setup.ts` and `admin.setup.ts`, and two sanctioned
+  `no-role.setup.ts`, `viewer.setup.ts` and `admin.setup.ts`, and three sanctioned
   exceptions. `create-account.admin.spec.ts` (S-409) signs in as the throwaway account
   an admin has just created, in a second, fresh browser context, because that first
   sign-in, its redirect to `/account` and the password change that follows ARE the
   behaviour under test. `deactivate.admin.spec.ts` (S-408) signs in, in a fresh
   context, as a throwaway author it creates through the service-role admin API,
   because a live session meeting the deactivation, and getting its access back, IS
-  the behaviour under test. Each exception covers only its throwaway: the admin
-  account's own session, role and password stay untouched.)
+  the behaviour under test. `sign-in-errors-unauth.spec.ts` (#185) submits sign-ins it
+  expects REFUSED, for an unknown address and for a throwaway it bans, because that
+  refusal IS the behaviour under test; it never signs in. Each exception covers only its
+  throwaway: the four shared accounts' sessions, roles and passwords stay untouched.)
 - **Never assert on the sidebar footer's text.** `account.spec.ts` sets the shared
   author's display name while it runs (and clears it in a `finally`), so the footer
   may show a name in parallel specs. Never submit the author's password form either:
@@ -99,11 +102,12 @@ spec; promote a helper to `support/` only once a second spec needs it.
   the page (a demotion would also take the Users page away from every parallel
   spec), never submit its password form, and never sign it out.
 - **One sanctioned exception to "never touch users": a throwaway user.** An unauth
-  spec whose flow changes a password, or an admin spec that changes a role, may
-  create its own user through the service-role admin API
+  spec whose flow changes a password or needs a banned account, or an admin spec that
+  changes a role, may create its own user through the service-role admin API
   (`e2e/support/admin-api.ts`) and delete it in a `finally`. That client refuses
   any non-loopback `SUPABASE_URL` first, so it can never create users on hosted.
-  See `forgot-password-unauth.spec.ts`, `users.admin.spec.ts`,
+  See `forgot-password-unauth.spec.ts`, `sign-in-errors-unauth.spec.ts` (#185, a
+  throwaway it bans), `users.admin.spec.ts`,
   `deactivate.admin.spec.ts` (S-408, a throwaway it then signs in as) and, for a
   throwaway the spec creates through the Users page itself and then signs in as,
   `create-account.admin.spec.ts` (S-409).

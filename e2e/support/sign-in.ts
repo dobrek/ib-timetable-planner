@@ -9,8 +9,9 @@ export const SIGN_IN_REFUSED = "Invalid email or password. If you're sure they'r
 
 /**
  * Sign in through the real UI and wait for the post-login redirect. Only the setup files call this
- * (`auth.setup.ts`, `no-role.setup.ts`): every spec starts signed in from their storageState. Two
- * sanctioned exceptions, each for a throwaway account in a fresh context (e2e/CLAUDE.md):
+ * (`auth.setup.ts`, `no-role.setup.ts`, `viewer.setup.ts`, `admin.setup.ts`): every spec starts
+ * signed in from their storageState. Two sanctioned exceptions, each for a throwaway account in a
+ * fresh context (e2e/CLAUDE.md):
  * `create-account.admin.spec.ts` (S-409), the account an admin just created, whose first sign-in IS
  * the behaviour under test (it passes `landsOn`, because a user on a temporary password is sent on
  * from /dashboard to /account); and `deactivate.admin.spec.ts` (S-408), a throwaway author whose

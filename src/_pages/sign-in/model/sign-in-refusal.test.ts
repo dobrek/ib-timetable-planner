@@ -1,4 +1,10 @@
-import { AuthApiError, AuthRetryableFetchError, AuthUnknownError } from "@supabase/supabase-js";
+import {
+  AuthApiError,
+  type AuthError,
+  AuthInvalidTokenResponseError,
+  AuthRetryableFetchError,
+  AuthUnknownError,
+} from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { formatSignInRefusal, toSignInRefusal } from "./sign-in-refusal";
 
@@ -18,6 +24,7 @@ describe("toSignInRefusal", () => {
   it.each([
     ["a code this list does not know", new AuthApiError("…", 400, "something_new")],
     ["an Auth setting", new AuthApiError("Email logins are disabled", 422, "email_provider_disabled")],
+    ["a 401 that carries a code", new AuthApiError("…", 401, "something_new")],
   ])("is invalid for %s", (_label, error) => {
     expect(toSignInRefusal(error)).toEqual({ reason: "invalid", code: error.code, status: error.status });
   });
@@ -32,9 +39,12 @@ describe("toSignInRefusal", () => {
     expect(toSignInRefusal(error)).toEqual({ reason: "throttled", code: "over_request_rate_limit", status: 429 });
   });
 
-  it.each([
+  it.each<[string, AuthError]>([
     ["on a GoTrue 5xx, which arrives with no code", new AuthRetryableFetchError("Bad Gateway", 502)],
     ["when GoTrue is unreachable", new AuthRetryableFetchError("fetch failed", 0)],
+    ["on a 5xx that supabase-js does not mark as retryable", new AuthApiError("…", 544, undefined)],
+    ["on a 200 with no session", new AuthInvalidTokenResponseError()],
+    ["on a 401 with no code, the gateway refusing the app's key", new AuthApiError("Invalid API key", 401, undefined)],
   ])("is unavailable %s", (_label, error) => {
     expect(toSignInRefusal(error)).toEqual({ reason: "unavailable", code: null, status: error.status });
   });

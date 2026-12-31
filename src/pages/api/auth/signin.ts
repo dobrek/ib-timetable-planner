@@ -18,10 +18,17 @@ import { createClient } from "@/shared/api";
  * redirect carries a code and never Auth's message, which would say which of them it was. The real
  * code goes to the log only, as `formatSignInRefusal` writes it — never the address. Response time is
  * not evened out: Auth runs its slow password check only for an address that exists and is not banned.
+ *
+ * A request with no usable credentials gets that same answer without asking Auth, and is logged with
+ * no code and no status.
  */
 export const POST: APIRoute = async (context) => {
   const credentials = parseCredentials(await context.request.formData().catch(() => new FormData()));
-  if (!credentials) return context.redirect(signInErrorPath("invalid"), 303);
+  if (!credentials) {
+    // eslint-disable-next-line no-console
+    console.info(formatSignInRefusal({ reason: "invalid", code: null, status: null }));
+    return context.redirect(signInErrorPath("invalid"), 303);
+  }
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {

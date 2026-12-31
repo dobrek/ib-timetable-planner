@@ -1,4 +1,4 @@
-import { isAuthError, isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { type AuthError, isAuthError, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import type { SignInErrorCode } from "./sign-in-error";
 
 /**
@@ -28,8 +28,13 @@ export function formatSignInRefusal({ reason, code, status }: SignInRefusal): st
   return `[sign-in] outcome=${reason} code=${code ?? "-"} status=${status ?? "-"}`;
 }
 
-// supabase-js turns every 5xx and every network failure into a retryable error with no code.
-const reasonOf = (error: { code?: string | undefined }): SignInErrorCode => {
-  if (isAuthRetryableFetchError(error)) return "unavailable";
+const reasonOf = (error: AuthError): SignInErrorCode => {
+  if (isOutage(error)) return "unavailable";
   return error.code === "over_request_rate_limit" ? "throttled" : "invalid";
 };
+
+// Failures that happen whatever the account is, so naming them leaks nothing. supabase-js marks a
+// network failure and most 5xx (500-504, 520-530) as retryable. The status check catches the other
+// 5xx and a 200 with no session, and a 401 with no code is the API gateway refusing the app's key.
+const isOutage = (error: AuthError): boolean =>
+  isAuthRetryableFetchError(error) || (error.status ?? 0) >= 500 || (error.status === 401 && !error.code);

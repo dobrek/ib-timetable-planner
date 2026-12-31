@@ -178,11 +178,17 @@ reset of a confirmed password.
 says to every refused account (#185): an unknown address, a wrong password, a banned account and an
 invitation nobody has accepted yet all read the same, so the page never tells a stranger which addresses
 belong to staff. A person who asks you about it may therefore be banned or still invited, not
-mistyping. Look at their status on the Users page first: a **Banned** account stays out until an admin
-presses **Unban**, and **Invited** or **Invitation expired** needs the newest email's link, or
-**Re-send**. Someone with access to the deployment can read Auth's real code in Workers Logs, on the `[sign-in] outcome=… code=… status=…` line
-(`user_banned`, `email_not_confirmed`, `invalid_credentials`). That line never names the address, so
-match it by time.
+mistyping. Look at their status on the Users page first:
+
+- **Banned**: they stay out until an admin presses **Unban**.
+- **Invited** or **Invitation expired**: they need the newest email's link, or **Re-send**.
+- **Invitation accepted**: they pressed Continue but never chose a password. **Forgot password?** lets
+  them back in to choose one.
+
+Someone with access to the deployment can read Auth's real code in Workers Logs, on the
+`[sign-in] outcome=… code=… status=…` line. `user_banned` is a banned account. A person who was invited
+has not chosen a password yet, so their line reads `invalid_credentials`, the same as a typo: only the
+Users page tells those two apart. The line never names the address, so match it by time.
 
 **An account for someone an email invitation cannot reach** (S-409, FR-403) is made on the Users page
 (**Create account**, the fallback beside **Invite**), not in the dashboard: the app generates a 24-character temporary password and

@@ -4,8 +4,10 @@ import { signInErrorMessage } from "@/_pages/sign-in/model/sign-in-error";
 import SignInPage from "@/_pages/sign-in/ui/SignInPage.astro";
 
 const serverError = signInErrorMessage(Astro.url.searchParams);
+// A screen reader reads the title when the page loads, but may skip an alert that is already in it.
+const title = serverError ? "Sign-in failed" : "Sign in";
 ---
 
-<Layout title="Sign in">
+<Layout title={title}>
   <SignInPage serverError={serverError} />
 </Layout>

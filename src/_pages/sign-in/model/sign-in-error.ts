@@ -5,7 +5,7 @@
  *
  * - `invalid` is the one answer to every sign-in Auth refused because of the account. An unknown
  *   address, a wrong password, a banned account and an unaccepted invitation must read the same, or
- *   the page says which addresses belong to staff.
+ *   the page says which addresses belong to staff. A request with no usable credentials gets it too.
  * - `throttled` means Auth's rate limit answered.
  * - `unavailable` means Supabase is not configured, or Auth failed or could not be reached.
  */

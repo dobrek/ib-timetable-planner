@@ -42,6 +42,7 @@ test("the page shows only sentences the app wrote, whatever the link says", asyn
   const foreign = "Your account is locked. Call 555-0100 to unlock it.";
   await page.goto(`/auth/signin?error=${encodeURIComponent(foreign)}`);
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page).toHaveTitle("Sign in");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByText(foreign)).toHaveCount(0);
 
@@ -65,5 +66,6 @@ async function expectRefused(page: Page, email: string, password: string): Promi
   await fillSignInForm(page, email, password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(REFUSED_URL);
+  await expect(page).toHaveTitle("Sign-in failed");
   await expect(page.getByRole("alert")).toHaveText(SIGN_IN_REFUSED);
 }

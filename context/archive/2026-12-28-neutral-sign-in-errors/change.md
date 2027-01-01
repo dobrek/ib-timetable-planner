@@ -1,10 +1,10 @@
 ---
 change_id: neutral-sign-in-errors
 title: Sign-in no longer tells a banned account apart from a wrong password
-status: impl_reviewed
+status: archived
 created: 2026-12-28
-updated: 2026-12-31
-archived_at: null
+updated: 2027-01-01
+archived_at: 2027-01-01T10:24:13Z
 ---
 
 ## Notes

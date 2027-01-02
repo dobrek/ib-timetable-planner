@@ -76,6 +76,16 @@ The local edge runtime keeps the code it loaded. After editing the function, res
 
 `authenticated` must not gain UPDATE on `banned_at`. Follow the column-privilege post-condition `20261111074135_invitations.sql` uses for `invited_at`. Do not re-create the mirror function to "include" the new column: its current `SET` list leaves an unmentioned column alone, and a re-create that assigned `banned_at` would clear it on every email or metadata update.
 
+### Addendum: what the implementation review changed (2026-11-13, recorded 2027-01-02)
+
+The review's fixes (`reviews/impl-review.md`, commit `cbd3ad44`) moved the code away from the text above in these places. Where they differ, this addendum is right.
+
+- **Ban claims `banned_at` first, then pauses (F1).** The order is now: refuse, `banned_at` in one conditional write, the pause through the admin's session, GoTrue, the record. Two bans of one account cannot both go on, and Reactivate cannot clear a fresh pause before the ban is recorded. Every undo goes through `undoBan`, filtered on the timestamp this call wrote.
+- **The role picker is disabled on a Banned row (F2).** `changeUserRole` refuses any role write while `banned_at` is set, as Reactivate does. Removing the role would strand the ban with no working action, and granting one to a row with no role would insert it unpaused. This replaces "The role picker is unchanged" in Phase 1 §3 and "The role picker is not given `banned_at`" in Phase 3 §3.
+- **The last-admin rule is proved by a Deno unit test (F3).** `supabase/functions/admin-users/last-admin.test.ts` holds the proof that Phase 2 §3 and criterion 2.2 give to the integration suite. That lane cannot make a sole admin while other files run.
+- **Delete pauses the target first (F6).** It uses the same `pauseTarget` step as ban, so `guard_last_admin()` judges the removal under its lock, and two admins deleting each other can no longer both pass. The pause is cleared again if the record or the delete fails.
+- **Accepted risk: `change_email` works on another admin's row (F7).** With `email_confirm: true` and no link, one admin, or a stolen admin session, can move a colleague admin's address and then reset their password. Accepted because admins are trusted with accounts, the `email_changed` row names the actor, and an admin can already create another admin: it adds impersonation, not access. Still not checked: whether hosted Auth sends an "email changed" notice to the old address.
+
 ## Phase 1: Remember a ban
 
 ### Overview
@@ -395,12 +405,14 @@ Hosted auth settings do not change. No template, no `uri_allow_list` edit, no `c
 
 #### Manual
 
-- [ ] 3.5 Ban an active colleague, confirm their next request has no access, and Unban restores them to Active
-- [ ] 3.6 Ban a deactivated colleague and Unban leaves them Deactivated
-- [ ] 3.7 Delete a temporary-password account and confirm a plan they created remains, credited Unknown
-- [ ] 3.8 Change an email typed twice, refuse a mismatch and a taken address, and show the new address on the row
+- [x] 3.5 Ban an active colleague, confirm their next request has no access, and Unban restores them to Active — 63b062d7
+- [x] 3.6 Ban a deactivated colleague and Unban leaves them Deactivated — 63b062d7
+- [x] 3.7 Delete a temporary-password account and confirm a plan they created remains, credited Unknown — 63b062d7
+- [x] 3.8 Change an email typed twice, refuse a mismatch and a taken address, and show the new address on the row — 63b062d7
 - [x] 3.9 Ban the last active admin and read "The school must keep at least one admin." with the account unchanged — not reachable from the page (the caller always counts as an active admin, and Ban is hidden on their own row); covered by `supabase/functions/admin-users/last-admin.test.ts`, see `reviews/impl-review.md` F4
-- [ ] 3.10 As a viewer, the Users page shows no ban, delete, or email control
+- [x] 3.10 As a viewer, the Users page shows no ban, delete, or email control — 63b062d7
+
+> 3.5–3.8 and 3.10 were run on 2027-01-02. Their sha is the `main` commit they ran against; what was seen is in `manual-checks.md`.
 
 ### Phase 4: Docs that name this slice
 

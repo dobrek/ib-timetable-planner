@@ -1,10 +1,10 @@
 ---
 change_id: deactivate-reactivate
 title: Deactivate reactivate
-status: impl_reviewed
+status: archived
 created: 2026-11-12
-updated: 2026-11-12
-archived_at: null
+updated: 2027-01-02
+archived_at: 2027-01-02T11:38:38Z
 ---
 
 ## Notes
